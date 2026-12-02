@@ -11,7 +11,6 @@ struct MeetingsWindow: View {
     @State private var problem: String?
     @State private var dropping = false
     @FocusState private var listFocused: Bool
-    @Namespace private var selection
 
     private var notesFolder: URL { model.settings.load().notesFolder }
     private var selected: MeetingEntry? { entries.first { $0.id == model.selection } }
@@ -93,7 +92,7 @@ struct MeetingsWindow: View {
     }
 
     private func row(_ entry: MeetingEntry, recent: Bool) -> some View {
-        MeetingRow(entry: entry, recent: recent, selected: entry.id == model.selection, focused: listFocused, namespace: selection)
+        MeetingRow(entry: entry, recent: recent, selected: entry.id == model.selection, focused: listFocused)
             .id(entry.id)
             .onTapGesture { select(entry) }
             .contextMenu { actions(entry) }
@@ -198,7 +197,6 @@ struct MeetingRow: View {
     let recent: Bool
     let selected: Bool
     let focused: Bool
-    let namespace: Namespace.ID
     @State private var hover = false
 
     var body: some View {
@@ -219,10 +217,10 @@ struct MeetingRow: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .background {
             if selected {
+                // Each row draws its own highlight, so it fades between rows. A highlight shared across rows
+                // (matchedGeometryEffect) could be left on the old row when the window opens on a notification.
                 RoundedRectangle(cornerRadius: Theme.r2, style: .continuous)
                     .fill(focused ? Theme.accent.opacity(0.14) : Theme.ink.opacity(0.07))
-                    // One shared highlight slides between rows; with Reduce Motion each row has its own, so it fades.
-                    .matchedGeometryEffect(id: Theme.reduceMotion ? entry.id : "selection", in: namespace)
             } else if hover {
                 RoundedRectangle(cornerRadius: Theme.r2, style: .continuous).fill(Theme.ink.opacity(0.04))
             }
