@@ -67,7 +67,7 @@ Out of the box you get the Transcript with no key and no service. To get Notes a
 
 The Notes backend only ever sees text. It writes the summary, decisions and action items, and fixes the spelling of names and terms you add under Vocabulary.
 
-You can also send transcription to a cloud or self-hosted service: OpenAI, Groq, ElevenLabs, AssemblyAI, Gemini or your own Whisper server. Every backend has a Test button.
+You can also send transcription to a cloud or self-hosted service: OpenAI, Groq, Cohere, ElevenLabs, AssemblyAI, Gemini or your own Whisper server. Every backend has a Test button.
 
 ## Install
 

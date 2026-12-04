@@ -102,6 +102,26 @@ import Testing
         #expect(abs(segments[0].end - 2) < 0.05)
     }
 
+    @Test func emptySegmentsFallBackToWordsSplitAtSentenceEndsAndPauses() async throws {
+        let stub = StubHTTP { _, _ in
+            Self.json(["text": "Hi there. So yeah okay", "segments": [], "words": [
+                ["word": "Hi", "start": 0.1, "end": 0.3], ["word": "there.", "start": 0.3, "end": 0.6],
+                ["word": "So", "start": 0.8, "end": 0.9], ["word": "yeah", "start": 1.0, "end": 1.2],
+                ["word": "okay", "start": 2.5, "end": 2.8],
+            ]])
+        }
+        let backend = OpenAIStyleTranscription(address: stub.base, model: "transcribe-2.0", apiKey: "k", session: stub.session)
+
+        let segments = try await backend.transcribe(try track(seconds: 3), language: nil)
+
+        #expect(formParts(of: try #require(stub.requests.first)).filter { $0.name == "timestamp_granularities[]" }.map(\.text) == ["segment", "word"])
+        #expect(segments == [
+            TimedSegment(start: 0.1, end: 0.6, text: "Hi there."),
+            TimedSegment(start: 0.8, end: 1.2, text: "So yeah"),
+            TimedSegment(start: 2.5, end: 2.8, text: "okay"),
+        ])
+    }
+
     @Test func retriesRateLimitsServerErrorsAndTimeoutsWithBackoff() async throws {
         let stub = StubHTTP { _, attempt in
             switch attempt {
