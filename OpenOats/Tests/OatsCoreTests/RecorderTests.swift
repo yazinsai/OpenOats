@@ -176,6 +176,15 @@ final class EventLog: @unchecked Sendable {
         try recorder.stop()
     }
 
+    @Test func writesEachChunkAsItArrivesWithoutWaitingForTheFlush() async throws {
+        let recorder = try start(flushInterval: 3600)
+        source.send(.mic, 100, seconds: 0.1, at: 0)
+        try await waitFor { try samples(recorder.folder.micTrackURL).count == 1_600 }
+
+        #expect(try samples(recorder.folder.micTrackURL) == Array(repeating: 100, count: 1_600))
+        try recorder.stop()
+    }
+
     @Test func aCaptureThatFailsToStartLeavesNoMeeting() throws {
         struct BrokenSource: CaptureSource {
             func start(_ deliver: @escaping @Sendable (CapturedAudio) -> Void) throws { throw FakeError() }
