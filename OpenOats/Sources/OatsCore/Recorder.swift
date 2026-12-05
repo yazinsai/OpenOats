@@ -180,7 +180,8 @@ public final class Recorder: @unchecked Sendable {
         let squares = chunk.samples.reduce(Float(0)) { $0 + Float($1) * Float($1) }
         let level = min(1, (squares / Float(max(1, chunk.samples.count))).squareRoot() / 32768 * 25)
         trackLevels.withLock { $0[chunk.track] = level }
-        do { try write() } catch { fail(error) }
+        // A failed write keeps its samples pending; the next flush retries it and stops the recording if it fails again.
+        try? write()
     }
 
     private func flush() {
@@ -196,13 +197,9 @@ public final class Recorder: @unchecked Sendable {
                 onEvent(.lowDisk(freeBytes: free))
             }
         } catch {
-            fail(error)
+            try? finish()
+            onEvent(.stopped(folder, reason: "Recording stopped: \(error.localizedDescription)"))
         }
-    }
-
-    private func fail(_ error: any Error) {
-        try? finish()
-        onEvent(.stopped(folder, reason: "Recording stopped: \(error.localizedDescription)"))
     }
 
     /// Appends pending samples to the track files, where other processes can read them at once.

@@ -11,4 +11,4 @@ On launch, any Meeting still marked recording or processing is resumed automatic
 
 ## Reading a Meeting while it records
 
-While `meeting.json` has `state: recording`, `mic.pcm` and `system.pcm` are raw 16 kHz mono little-endian Int16, appended as audio arrives and synced to disk every 2 s, so a companion app can read the call as it happens. Processing leaves files and folders it doesn't know alone; it uses `meeting.json`, `mic.*`, `system.*`, `mixed.*`, `transcript.json` and `notes.json` itself. Deleting a Meeting removes its folder with everything in it.
+While `meeting.json` has `state: recording`, `mic.pcm` and `system.pcm` are raw 16 kHz mono little-endian Int16, appended as audio arrives and synced to disk every 2 s, so a companion app can read the call as it happens. Processing leaves files and folders it doesn't know alone; it uses `meeting.json`, `transcript.json`, `notes.json` and anything named `mic`, `system` or `mixed` with any extension (a folder too) itself. Deleting a Meeting removes its folder with everything in it.
