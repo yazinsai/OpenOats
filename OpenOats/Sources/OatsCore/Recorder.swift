@@ -47,8 +47,8 @@ public enum RecorderError: LocalizedError {
     }
 }
 
-/// Writes a Meeting's tracks as raw PCM (`mic.pcm`, `system.pcm`), flushed every `flushInterval` seconds,
-/// so an abrupt end loses at most that much audio (ADR 0004).
+/// Writes a Meeting's tracks as raw PCM (`mic.pcm`, `system.pcm`), appended as audio arrives and synced to disk every
+/// `flushInterval` seconds, so an abrupt end loses at most that much audio (ADR 0004).
 public final class Recorder: @unchecked Sendable {
     public static let startMinimum: Int64 = 1_000_000_000
     public static let warnBelow: Int64 = 500_000_000
@@ -180,13 +180,14 @@ public final class Recorder: @unchecked Sendable {
         let squares = chunk.samples.reduce(Float(0)) { $0 + Float($1) * Float($1) }
         let level = min(1, (squares / Float(max(1, chunk.samples.count))).squareRoot() / 32768 * 25)
         trackLevels.withLock { $0[chunk.track] = level }
+        do { try write() } catch { fail(error) }
     }
 
     private func flush() {
         guard !finished else { return }
         let free = freeSpace(folder.url)
         do {
-            try write()
+            try sync()
             if free < Self.stopBelow {
                 try finish()
                 onEvent(.stopped(folder, reason: "Recording stopped: the disk is almost full."))
@@ -195,20 +196,29 @@ public final class Recorder: @unchecked Sendable {
                 onEvent(.lowDisk(freeBytes: free))
             }
         } catch {
-            try? finish()
-            onEvent(.stopped(folder, reason: "Recording stopped: \(error.localizedDescription)"))
+            fail(error)
         }
     }
 
-    /// Appends pending samples to the track files and syncs them to disk.
+    private func fail(_ error: any Error) {
+        try? finish()
+        onEvent(.stopped(folder, reason: "Recording stopped: \(error.localizedDescription)"))
+    }
+
+    /// Appends pending samples to the track files, where other processes can read them at once.
     private func write() throws {
         for (track, var writer) in writers where !writer.pending.isEmpty {
             try writer.pending.withUnsafeBufferPointer { try writer.handle.write(contentsOf: Data(buffer: $0)) }
-            try writer.handle.synchronize()
             writer.written += writer.pending.count
             writer.pending.removeAll(keepingCapacity: true)
             writers[track] = writer
         }
+    }
+
+    /// Writes what's pending and syncs the track files to disk, so they survive power loss.
+    private func sync() throws {
+        try write()
+        try writers.values.forEach { try $0.handle.synchronize() }
     }
 
     private func finish() throws {
@@ -219,7 +229,7 @@ public final class Recorder: @unchecked Sendable {
             writers.values.forEach { try? $0.handle.close() }
             lock = nil
         }
-        try write()
+        try sync()
         try folder.updateStatus {
             $0.state = .processing
             $0.endedAt = Date()
@@ -249,7 +259,7 @@ public struct RecoveredMeeting: Sendable, Equatable {
 }
 
 extension MeetingStore {
-    /// On launch, before `ProcessingQueue.resumePending()`: closes Meetings left in `recording` at their last flushed
+    /// On launch, before `ProcessingQueue.resumePending()`: closes Meetings left in `recording` at their last written
     /// sample, marks them Interrupted and moves them to `processing`. Skips Meetings another process is still recording.
     public func recoverInterruptedMeetings() -> [RecoveredMeeting] {
         list().compactMap { folder in

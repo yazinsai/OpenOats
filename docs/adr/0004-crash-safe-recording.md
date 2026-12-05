@@ -8,3 +8,7 @@ On launch, any Meeting still marked recording or processing is resumed automatic
 
 - Compressed audio in one file (1.x): unreadable if not closed.
 - Compressed 10 s segments: smaller, but many files and the open segment is lost.
+
+## Reading a Meeting while it records
+
+While `meeting.json` has `state: recording`, `mic.pcm` and `system.pcm` are raw 16 kHz mono little-endian Int16, appended as audio arrives and synced to disk every 2 s, so a companion app can read the call as it happens. Processing leaves files and folders it doesn't know alone; it uses `meeting.json`, `mic.*`, `system.*`, `mixed.*`, `transcript.json` and `notes.json` itself. Deleting a Meeting removes its folder with everything in it.
