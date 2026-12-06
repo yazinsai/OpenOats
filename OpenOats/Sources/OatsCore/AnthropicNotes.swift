@@ -12,7 +12,7 @@ public struct AnthropicNotes: NotesBackend {
 
     public init(_ setup: BackendSetup<NotesBackendType>, session: URLSession = URLSession(configuration: .ephemeral)) {
         address = setup.address ?? "https://api.anthropic.com"
-        model = setup.model ?? "claude-sonnet-4-5"
+        model = setup.model ?? "claude-sonnet-4-6"
         apiKey = setup.apiKey?.isEmpty == false ? setup.apiKey : nil
         contextTokens = setup.contextTokens
         client = CloudClient(backend: "Anthropic", session: session)
