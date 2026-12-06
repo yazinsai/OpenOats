@@ -76,6 +76,6 @@ import Testing
     @Test func builtInMakersBuildAnthropicFromItsPreset() throws {
         let preset = try #require(Preset<NotesBackendType>.all.first { $0.type == .anthropic })
         let setup = BackendSetup(type: preset.type, address: preset.address, model: preset.model, apiKey: "k", contextTokens: 0)
-        #expect(BackendMakers.builtIn.notes[.anthropic]?(setup).name == "anthropic:claude-sonnet-4-5")
+        #expect(BackendMakers.builtIn.notes[.anthropic]?(setup).name == "anthropic:claude-sonnet-4-6")
     }
 }
