@@ -6,26 +6,29 @@
     <description>Most recent updates to OpenOats</description>
     <language>en</language>
     <item>
-      <title>Version 2.2.0</title>
-      <link>https://github.com/yazinsai/OpenOats/releases/tag/v2.2.0</link>
-      <pubDate>Sun, 22 Nov 2026 10:03:11 GMT</pubDate>
-      <sparkle:version>2.2.0</sparkle:version>
-      <sparkle:shortVersionString>2.2.0</sparkle:shortVersionString>
+      <title>Version 2.2.1</title>
+      <link>https://github.com/yazinsai/OpenOats/releases/tag/v2.2.1</link>
+      <pubDate>Sun, 06 Dec 2026 06:41:03 GMT</pubDate>
+      <sparkle:version>2.2.1</sparkle:version>
+      <sparkle:shortVersionString>2.2.1</sparkle:shortVersionString>
       <sparkle:minimumSystemVersion>14.2</sparkle:minimumSystemVersion>
       <sparkle:minimumAutoupdateVersion>2.0.0</sparkle:minimumAutoupdateVersion>
       <sparkle:phasedRolloutInterval>86400</sparkle:phasedRolloutInterval>
-      <description sparkle:format="markdown"><![CDATA[## New
+      <description sparkle:format="markdown"><![CDATA[## Fixed
 
-- **Meetings can be named after your calendar event.** Turn on "Name Meetings after calendar events" (Settings → General), and a Meeting recorded during "Design review" is called "Design review" in the list and its Meeting file, instead of a date or a guessed title.
-- **It picks the real meeting.** Only events with other people or a call link (Meet, Zoom, Teams, …) count, so "Focus" or "Lunch" blocks never name a Meeting. The event is matched against the whole recording, so joining a few minutes early doesn't name it after the previous meeting. All-day, cancelled and declined events are skipped.
-- **Optional, and asked once.** OpenOats asks for calendar access only when you turn it on: from Settings, the optional Calendar row in onboarding, or a one-line tip on a finished Meeting ("Turn On · Not Now"). Say Not Now and it won't ask again.
+- **AirPods switching into call mode no longer crashes a recording.** When a Bluetooth headset changes mode as a call starts or ends, OpenOats now follows it and picks your mic back up within a few seconds, instead of crashing or recording silence. (#782, #786)
+- **A Mac with no working mic still records.** OpenOats records the other side of the call and tells you once that the mic isn't coming through, instead of refusing to start. (#782)
+- **Both sides of a recording end together.** If your mic dropped out before you pressed Stop, its track is filled with silence to the end. (#786)
+- **The right Meeting stays highlighted.** Opening a Meeting from a notification no longer leaves the highlight on a different row. (#787)
 
-Your calendar is read on this Mac when a recording stops and isn't sent anywhere. With the setting off, nothing changes. A title you set by renaming still wins.
+## New
+
+- **Other apps can read a call while it records.** OpenOats writes each bit of audio to the Meeting folder as soon as it arrives, so add-ons such as a live call assistant can follow along. Nothing else changes. (#788)
 
 ]]></description>
-      <enclosure url="https://github.com/yazinsai/OpenOats/releases/download/v2.2.0/OpenOats.dmg"
-                 sparkle:edSignature="/fPm8GLQq3IA0vhabcd3cDgPnxzDSOVK95M4Vn9jcDVeyrVPdzNT1ILgIjC505jzh73vthGyUubz6Y9UrWRRCw=="
-                 length="6748105"
+      <enclosure url="https://github.com/yazinsai/OpenOats/releases/download/v2.2.1/OpenOats.dmg"
+                 sparkle:edSignature="bVs4yhskkNE4ogZjldQT34A9lEd3ynkhgCdshBJMQTYUmQZd0HRKUn32rYojiCCZgtqRcf75/AyljFnPo6uxCQ=="
+                 length="6762474"
                  type="application/octet-stream" />
     </item>
   </channel>
