@@ -27,8 +27,9 @@ import Testing
     }
 
     func uploadedSeconds(_ request: URLRequest) throws -> Double {
-        let url = ws.root.appendingPathComponent("\(UUID().uuidString).m4a")
-        try #require(formParts(of: request).first { $0.name == "file" }).data.write(to: url)
+        let file = try #require(formParts(of: request).first { $0.name == "file" })
+        let url = ws.root.appendingPathComponent("\(UUID().uuidString).\(URL(fileURLWithPath: file.filename ?? "a.m4a").pathExtension)")
+        try file.data.write(to: url)
         return TrackAudio.duration(of: url)
     }
 
@@ -100,6 +101,30 @@ import Testing
         #expect(form["timestamp_granularities[]"] == nil)
         #expect(segments.count == 1 && segments[0].text == "Just text." && segments[0].start == 0)
         #expect(abs(segments[0].end - 2) < 0.05)
+    }
+
+    @Test func cohereUploadsFLACWithAutoLanguageAndSplitsWordsAtSentenceEndsAndPauses() async throws {
+        let stub = StubHTTP { _, _ in
+            Self.json(["text": "Hi there. So yeah okay", "segments": [], "words": [
+                ["word": "Hi", "start": 0.1, "end": 0.3], ["word": "there.", "start": 0.3, "end": 0.6],
+                ["word": "So", "start": 0.8, "end": 0.9], ["word": "yeah", "start": 1.0, "end": 1.2],
+                ["word": "okay", "start": 2.5, "end": 2.8],
+            ]])
+        }
+        let backend = OpenAIStyleTranscription(address: stub.base, model: "cohere-transcribe-2.0", apiKey: "k", session: stub.session)
+
+        let segments = try await backend.transcribe(try track(seconds: 3), language: nil)
+
+        let form = formParts(of: try #require(stub.requests.first))
+        #expect(form.filter { $0.name == "timestamp_granularities[]" }.map(\.text) == ["word"])
+        #expect(form["language"] == "auto")
+        #expect(form.first { $0.name == "file" }?.filename == "audio.flac")
+        #expect(abs(try uploadedSeconds(stub.requests[0]) - 3) < 0.05)
+        #expect(segments == [
+            TimedSegment(start: 0.1, end: 0.6, text: "Hi there."),
+            TimedSegment(start: 0.8, end: 1.2, text: "So yeah"),
+            TimedSegment(start: 2.5, end: 2.8, text: "okay"),
+        ])
     }
 
     @Test func retriesRateLimitsServerErrorsAndTimeoutsWithBackoff() async throws {

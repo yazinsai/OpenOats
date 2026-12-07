@@ -1,6 +1,6 @@
 import Foundation
 
-/// The OpenAI-style `/audio/transcriptions` Transcription backend (OpenAI, Groq, self-hosted Whisper servers).
+/// The OpenAI-style `/audio/transcriptions` Transcription backend (OpenAI, Groq, Cohere, self-hosted Whisper servers).
 /// Uploads the track as m4a chunks under the 25 MB cap and shifts each chunk's segments by its offset.
 public struct OpenAIStyleTranscription: TranscriptionBackend {
     public static let defaultAddress = "https://api.openai.com/v1"
@@ -13,13 +13,15 @@ public struct OpenAIStyleTranscription: TranscriptionBackend {
 
     public var name: String { "openai-style:\(model)" }
     var timed: Bool { !model.hasPrefix("gpt-") }
+    /// Cohere's endpoint takes no m4a, needs `language` (`auto` to detect) and returns word timings only.
+    var cohere: Bool { model.hasPrefix("cohere-") }
 
     public init(address: String? = nil, model: String? = nil, apiKey: String?, session: URLSession = URLSession(configuration: .ephemeral)) {
         self.address = address ?? Self.defaultAddress
         self.model = model ?? "whisper-1"
         self.apiKey = apiKey?.isEmpty == false ? apiKey : nil
         client = CloudClient(backend: URL(string: self.address)?.host ?? "Transcription backend", session: session)
-        chunkSeconds = self.model.hasPrefix("gpt-") ? 30 : 20 * 60
+        chunkSeconds = self.model.hasPrefix("gpt-") ? 30 : self.model.hasPrefix("cohere-") ? 10 * 60 : 20 * 60
     }
 
     public init(_ setup: BackendSetup<TranscriptionBackendType>) {
@@ -31,7 +33,7 @@ public struct OpenAIStyleTranscription: TranscriptionBackend {
         let directory = FileManager.default.temporaryDirectory.appendingPathComponent("oats-upload-\(UUID().uuidString)")
         defer { try? FileManager.default.removeItem(at: directory) }
         var segments: [TimedSegment] = []
-        for chunk in try TrackAudio.compressedChunks(of: audio, maxSeconds: chunkSeconds, in: directory) {
+        for chunk in try TrackAudio.compressedChunks(of: audio, maxSeconds: chunkSeconds, in: directory, flac: cohere) {
             let duration = TrackAudio.duration(of: chunk.url)
             for s in try await transcribe(chunk, to: url, language: language) {
                 segments.append(TimedSegment(start: chunk.offset + (s.start ?? 0), end: chunk.offset + (s.end ?? duration), text: s.text))
@@ -42,17 +44,33 @@ public struct OpenAIStyleTranscription: TranscriptionBackend {
 
     private struct Response: Decodable {
         struct Segment: Decodable { var start: Double?, end: Double?, text: String }
+        struct Word: Decodable { var word: String, start: Double, end: Double }
         var text: String
         var segments: [Segment]?
+        var words: [Word]?
+
+        /// Segments, else words grouped at sentence ends and pauses (Cohere returns words only), else the whole text.
+        var timed: [Segment] {
+            if let segments, !segments.isEmpty { return segments }
+            guard let words, !words.isEmpty else { return [Segment(start: nil, end: nil, text: text)] }
+            var groups: [[Word]] = [[]]
+            for w in words {
+                if let last = groups[groups.count - 1].last, last.word.last.map(".?!".contains) == true || w.start - last.end >= 1 {
+                    groups.append([])
+                }
+                groups[groups.count - 1].append(w)
+            }
+            return groups.map { Segment(start: $0[0].start, end: $0[$0.count - 1].end, text: $0.map(\.word).joined(separator: " ")) }
+        }
     }
 
     private func transcribe(_ chunk: AudioChunk, to address: URL, language: String?) async throws -> [Response.Segment] {
         var form = Multipart()
         form.add("model", model)
-        if let language = language?.split(separator: "-").first { form.add("language", String(language)) }
+        if let language = language?.split(separator: "-").first ?? (cohere ? "auto" : nil) { form.add("language", String(language)) }
         form.add("response_format", timed ? "verbose_json" : "json")
-        if timed { form.add("timestamp_granularities[]", "segment") }
-        form.add("file", file: try Data(contentsOf: chunk.url), filename: "audio.m4a", type: "audio/mp4")
+        if timed { form.add("timestamp_granularities[]", cohere ? "word" : "segment") }
+        form.add("file", file: try Data(contentsOf: chunk.url), filename: cohere ? "audio.flac" : "audio.m4a", type: cohere ? "audio/flac" : "audio/mp4")
 
         var request = URLRequest(url: address.appendingPathComponent("audio/transcriptions"), timeoutInterval: 600)
         request.httpMethod = "POST"
@@ -62,8 +80,7 @@ public struct OpenAIStyleTranscription: TranscriptionBackend {
 
         let data = try await client.send(request)
         guard let response = try? JSONDecoder().decode(Response.self, from: data) else { throw CloudError.badResponse(backend: client.backend) }
-        let segments = response.segments ?? [Response.Segment(start: nil, end: nil, text: response.text)]
-        return segments.compactMap {
+        return response.timed.compactMap {
             let text = $0.text.trimmingCharacters(in: .whitespacesAndNewlines)
             return text.isEmpty ? nil : Response.Segment(start: $0.start, end: $0.end, text: text)
         }
