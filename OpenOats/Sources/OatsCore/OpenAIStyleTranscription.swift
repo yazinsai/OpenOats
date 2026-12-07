@@ -13,13 +13,15 @@ public struct OpenAIStyleTranscription: TranscriptionBackend {
 
     public var name: String { "openai-style:\(model)" }
     var timed: Bool { !model.hasPrefix("gpt-") }
+    /// Cohere's endpoint takes no m4a, needs `language` (`auto` to detect) and returns word timings only.
+    var cohere: Bool { model.hasPrefix("cohere-") }
 
     public init(address: String? = nil, model: String? = nil, apiKey: String?, session: URLSession = URLSession(configuration: .ephemeral)) {
         self.address = address ?? Self.defaultAddress
         self.model = model ?? "whisper-1"
         self.apiKey = apiKey?.isEmpty == false ? apiKey : nil
         client = CloudClient(backend: URL(string: self.address)?.host ?? "Transcription backend", session: session)
-        chunkSeconds = self.model.hasPrefix("gpt-") ? 30 : 20 * 60
+        chunkSeconds = self.model.hasPrefix("gpt-") ? 30 : self.model.hasPrefix("cohere-") ? 10 * 60 : 20 * 60
     }
 
     public init(_ setup: BackendSetup<TranscriptionBackendType>) {
@@ -31,7 +33,7 @@ public struct OpenAIStyleTranscription: TranscriptionBackend {
         let directory = FileManager.default.temporaryDirectory.appendingPathComponent("oats-upload-\(UUID().uuidString)")
         defer { try? FileManager.default.removeItem(at: directory) }
         var segments: [TimedSegment] = []
-        for chunk in try TrackAudio.compressedChunks(of: audio, maxSeconds: chunkSeconds, in: directory) {
+        for chunk in try TrackAudio.compressedChunks(of: audio, maxSeconds: chunkSeconds, in: directory, flac: cohere) {
             let duration = TrackAudio.duration(of: chunk.url)
             for s in try await transcribe(chunk, to: url, language: language) {
                 segments.append(TimedSegment(start: chunk.offset + (s.start ?? 0), end: chunk.offset + (s.end ?? duration), text: s.text))
@@ -65,13 +67,10 @@ public struct OpenAIStyleTranscription: TranscriptionBackend {
     private func transcribe(_ chunk: AudioChunk, to address: URL, language: String?) async throws -> [Response.Segment] {
         var form = Multipart()
         form.add("model", model)
-        if let language = language?.split(separator: "-").first { form.add("language", String(language)) }
+        if let language = language?.split(separator: "-").first ?? (cohere ? "auto" : nil) { form.add("language", String(language)) }
         form.add("response_format", timed ? "verbose_json" : "json")
-        if timed {
-            form.add("timestamp_granularities[]", "segment")
-            form.add("timestamp_granularities[]", "word")
-        }
-        form.add("file", file: try Data(contentsOf: chunk.url), filename: "audio.m4a", type: "audio/mp4")
+        if timed { form.add("timestamp_granularities[]", cohere ? "word" : "segment") }
+        form.add("file", file: try Data(contentsOf: chunk.url), filename: cohere ? "audio.flac" : "audio.m4a", type: cohere ? "audio/flac" : "audio/mp4")
 
         var request = URLRequest(url: address.appendingPathComponent("audio/transcriptions"), timeoutInterval: 600)
         request.httpMethod = "POST"

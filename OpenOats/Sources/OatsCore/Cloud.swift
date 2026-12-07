@@ -97,9 +97,10 @@ public struct AudioChunk: Sendable {
 }
 
 extension TrackAudio {
-    /// Writes the track as `.m4a` chunks of at most `maxSeconds` (AAC 32 kbps ≈ 14 MB/hour) into `directory`.
+    /// Writes the track as `.m4a` chunks of at most `maxSeconds` (AAC 32 kbps ≈ 14 MB/hour) into `directory`,
+    /// or lossless `.flac` (≈ 1 MB/minute of speech) for servers that don't take m4a.
     /// Each cut lands on the quietest 10 ms in the chunk's last 5 s (or last tenth for short chunks) so words aren't split.
-    public static func compressedChunks(of url: URL, maxSeconds: TimeInterval, in directory: URL) throws -> [AudioChunk] {
+    public static func compressedChunks(of url: URL, maxSeconds: TimeInterval, in directory: URL, flac: Bool = false) throws -> [AudioChunk] {
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
         let limit = Int(maxSeconds * sampleRate)
         let window = min(Int(5 * sampleRate), limit / 10)
@@ -111,11 +112,13 @@ extension TrackAudio {
         func write(_ count: Int) throws {
             guard count > 0 else { return }
             if file == nil {
-                let chunk = AudioChunk(url: directory.appendingPathComponent("chunk-\(chunks.count).m4a"), offset: Double(consumed) / sampleRate)
+                let chunk = AudioChunk(url: directory.appendingPathComponent("chunk-\(chunks.count).\(flac ? "flac" : "m4a")"), offset: Double(consumed) / sampleRate)
                 chunks.append(chunk)
-                file = try AVAudioFile(forWriting: chunk.url, settings: [
-                    AVFormatIDKey: kAudioFormatMPEG4AAC, AVSampleRateKey: sampleRate, AVNumberOfChannelsKey: 1, AVEncoderBitRateKey: 32_000,
-                ], commonFormat: .pcmFormatFloat32, interleaved: false)
+                let encoding: [String: Any] = flac
+                    ? [AVFormatIDKey: kAudioFormatFLAC, AVEncoderBitDepthHintKey: 16]
+                    : [AVFormatIDKey: kAudioFormatMPEG4AAC, AVEncoderBitRateKey: 32_000]
+                file = try AVAudioFile(forWriting: chunk.url, settings: encoding.merging([AVSampleRateKey: sampleRate, AVNumberOfChannelsKey: 1]) { a, _ in a },
+                                       commonFormat: .pcmFormatFloat32, interleaved: false)
             }
             let buffer = AVAudioPCMBuffer(pcmFormat: format, frameCapacity: AVAudioFrameCount(count))!
             buffer.frameLength = AVAudioFrameCount(count)
