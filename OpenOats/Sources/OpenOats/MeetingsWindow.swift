@@ -11,6 +11,8 @@ struct MeetingsWindow: View {
     @State private var problem: String?
     @State private var dropping = false
     @FocusState private var listFocused: Bool
+    // One hovered row for the whole list: a row's own hover flag stays on when the list moves under a still cursor.
+    @State private var hovered: String?
 
     private var notesFolder: URL { model.settings.load().notesFolder }
     private var selected: MeetingEntry? { entries.first { $0.id == model.selection } }
@@ -92,8 +94,9 @@ struct MeetingsWindow: View {
     }
 
     private func row(_ entry: MeetingEntry, recent: Bool) -> some View {
-        MeetingRow(entry: entry, recent: recent, selected: entry.id == model.selection, focused: listFocused)
+        MeetingRow(entry: entry, recent: recent, selected: entry.id == model.selection, focused: listFocused, hover: hovered == entry.id)
             .id(entry.id)
+            .onHover { inside in if inside { hovered = entry.id } else if hovered == entry.id { hovered = nil } }
             .onTapGesture { select(entry) }
             .contextMenu { actions(entry) }
             .accessibilityAction { select(entry) }
@@ -197,7 +200,7 @@ struct MeetingRow: View {
     let recent: Bool
     let selected: Bool
     let focused: Bool
-    @State private var hover = false
+    let hover: Bool
 
     var body: some View {
         VStack(alignment: .leading, spacing: 3) {
@@ -226,7 +229,6 @@ struct MeetingRow: View {
             }
         }
         .contentShape(Rectangle())
-        .onHover { hover = $0 }
         .animation(Theme.fade, value: hover)
         .animation(Theme.gentle, value: entry.state)
         .accessibilityElement(children: .contain)
