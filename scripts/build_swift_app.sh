@@ -197,6 +197,8 @@ fi
 if [[ "$SKIP_INSTALL" == "1" ]]; then
   echo "Skipping installation to /Applications"
 else
+  # Replace, not merge: files left from an older bundle break its code signature.
+  rm -rf "/Applications/$APP_NAME.app"
   cp -R "$APP_DIR" /Applications/
   echo "Installed to /Applications/$APP_NAME.app"
 fi
