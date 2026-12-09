@@ -28,6 +28,9 @@ struct OpenOatsApp: App {
         Window("Welcome to OpenOats", id: OnboardingView.windowID) { OnboardingView(model: .shared) }
             .windowStyle(.hiddenTitleBar)
             .windowResizability(.contentSize)
+        Window("OpenOats Extras", id: ExtrasView.windowID) { ExtrasView() }
+            .windowStyle(.hiddenTitleBar)
+            .windowResizability(.contentSize)
         Settings { SettingsView(model: .shared) }
     }
 }
