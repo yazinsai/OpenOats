@@ -18,6 +18,7 @@ public struct Settings: Codable, Sendable, Equatable {
     public var ignoredCallApps: [String] = []
     /// Name Meetings after the calendar event they happened in. nil until the user chooses, so the app can offer it once.
     public var titleFromCalendar: Bool?
+    public var google = GoogleSettings()
 
     public init() {}
 
@@ -34,12 +35,46 @@ public struct Settings: Codable, Sendable, Equatable {
         askToRecordCalls = try c.decodeIfPresent(Bool.self, forKey: .askToRecordCalls) ?? true
         ignoredCallApps = try c.decodeIfPresent([String].self, forKey: .ignoredCallApps) ?? []
         titleFromCalendar = try c.decodeIfPresent(Bool.self, forKey: .titleFromCalendar)
+        google = try c.decodeIfPresent(GoogleSettings.self, forKey: .google) ?? d.google
     }
 
     /// The language a new Meeting is recorded in.
     public var meetingLanguage: String {
         language ?? Locale.preferredLanguages.first.flatMap { Locale(identifier: $0).language.languageCode?.identifier } ?? "en"
     }
+}
+
+/// The optional Google account: Meeting names from Google Calendar and copies in Google Drive, each off until the user
+/// turns it on. The refresh token is in the Keychain (`GoogleAccount.tokenAccount`).
+public struct GoogleSettings: Codable, Sendable, Equatable {
+    /// What the user allowed at Connect; empty when not connected.
+    public var scopes: [GoogleScope] = []
+    /// Shown in Settings; nil without the Drive scope, which is what reads it.
+    public var email: String?
+    public var calendarTitles = false
+    public var driveCopy = false
+    /// The name the Drive folder is created with, editable until it exists.
+    public var driveFolderName = "OpenOats"
+    /// The folder once created, kept by ID so it can be moved or renamed in Drive.
+    public var driveFolderID: String?
+
+    public init() {}
+
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        let d = GoogleSettings()
+        scopes = try c.decodeIfPresent([GoogleScope].self, forKey: .scopes) ?? []
+        email = try c.decodeIfPresent(String.self, forKey: .email)
+        calendarTitles = try c.decodeIfPresent(Bool.self, forKey: .calendarTitles) ?? false
+        driveCopy = try c.decodeIfPresent(Bool.self, forKey: .driveCopy) ?? false
+        driveFolderName = try c.decodeIfPresent(String.self, forKey: .driveFolderName) ?? d.driveFolderName
+        driveFolderID = try c.decodeIfPresent(String.self, forKey: .driveFolderID)
+    }
+
+    public var connected: Bool { !scopes.isEmpty }
+    /// On, and its scope was allowed.
+    public var namesFromCalendar: Bool { calendarTitles && scopes.contains(.calendar) }
+    public var copiesToDrive: Bool { driveCopy && scopes.contains(.drive) }
 }
 
 /// Where API keys live; the Keychain in the app, an in-memory fake in tests.

@@ -22,6 +22,8 @@ public struct MeetingStatus: Codable, Sendable, Equatable {
     public var meetingFileHash: String?
     /// Set by Rename or from the calendar event at Stop; wins over the Notes title when the Meeting file is written again.
     public var title: String?
+    /// Set when the Meeting finished with "Copy Meetings to Google Drive" on; nil means it isn't copied.
+    public var drive: DriveCopy?
 
     public init(state: State, startedAt: Date, language: String? = nil) {
         self.state = state
@@ -31,6 +33,37 @@ public struct MeetingStatus: Codable, Sendable, Equatable {
 
     /// The Meeting's length: the longest track once processed, else the time from start to end.
     public var length: TimeInterval? { duration ?? endedAt.map { $0.timeIntervalSince(startedAt) } }
+}
+
+/// What of a Meeting is in Google Drive already.
+public struct DriveCopy: Codable, Sendable, Equatable {
+    /// Drive file ID per uploaded file: `meeting` for the Meeting file, the file name for each `.m4a` track.
+    public var files: [String: String] = [:]
+    /// The `meetingFileHash` last uploaded; a Rename or Re-process changes it, and the copy is replaced.
+    public var meetingFileHash: String?
+
+    public init() {}
+}
+
+/// A file Drive doesn't have yet: a new one (`fileID` nil), or a Meeting file rewritten since its last upload.
+public struct DriveUpload: Sendable, Equatable {
+    public var key: String
+    public var file: URL
+    /// The name in Drive: the Meeting file's own, and the Meeting file's plus the track's for audio.
+    public var name: String
+    public var mimeType: String
+    public var fileID: String?
+    /// The Meeting file's hash, recorded once it's uploaded.
+    public var hash: String?
+
+    public init(key: String, file: URL, name: String, mimeType: String, fileID: String? = nil, hash: String? = nil) {
+        self.key = key
+        self.file = file
+        self.name = name
+        self.mimeType = mimeType
+        self.fileID = fileID
+        self.hash = hash
+    }
 }
 
 public enum MeetingError: LocalizedError {
@@ -105,6 +138,31 @@ public struct MeetingFolder: Sendable, Hashable {
         let files = (try? FileManager.default.contentsOfDirectory(at: url, includingPropertiesForKeys: nil)) ?? []
         return files.filter { $0.deletingPathExtension().lastPathComponent == track.rawValue && $0.pathExtension != "json" }
             .sorted { ($0.pathExtension == "pcm" ? 0 : 1) < ($1.pathExtension == "pcm" ? 0 : 1) }
+    }
+
+    /// What Drive still lacks of a finished Meeting marked for copying; empty otherwise. A moved or deleted Meeting
+    /// file and deleted audio are skipped.
+    public func driveUploads() -> [DriveUpload] {
+        guard let status = try? readStatus(), status.state == .done, let drive = status.drive else { return [] }
+        var uploads: [DriveUpload] = []
+        let meetingFile = status.meetingFile.map(URL.init(fileURLWithPath:)).flatMap { FileManager.default.fileExists(atPath: $0.path) ? $0 : nil }
+        if let meetingFile, drive.files["meeting"] == nil || drive.meetingFileHash != status.meetingFileHash {
+            uploads.append(DriveUpload(key: "meeting", file: meetingFile, name: meetingFile.lastPathComponent, mimeType: "text/markdown",
+                                       fileID: drive.files["meeting"], hash: status.meetingFileHash))
+        }
+        let base = (status.meetingFile.map(URL.init(fileURLWithPath:)) ?? url).deletingPathExtension().lastPathComponent
+        for file in Track.allCases.flatMap(trackFiles) where file.pathExtension == "m4a" && drive.files[file.lastPathComponent] == nil {
+            uploads.append(DriveUpload(key: file.lastPathComponent, file: file, name: "\(base) \(file.lastPathComponent)", mimeType: "audio/mp4"))
+        }
+        return uploads
+    }
+
+    /// Records a finished upload, so it isn't repeated.
+    public func recordDriveUpload(_ upload: DriveUpload, id: String) throws {
+        try updateStatus {
+            $0.drive?.files[upload.key] = id
+            if upload.key == "meeting" { $0.drive?.meetingFileHash = upload.hash }
+        }
     }
 
     func checkpointURL(_ name: String) -> URL { url.appendingPathComponent("\(name).json") }
