@@ -6,6 +6,7 @@ import SwiftUI
 struct MenuView: View {
     @ObservedObject var model: AppModel
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.openWindow) private var openWindow
     /// The panel is key exactly while it is open (it closes when it loses focus); `onDisappear` doesn't fire on close.
     /// The meters, timer and Processing sweep only run while it is.
     @Environment(\.controlActiveState) private var active
@@ -41,6 +42,12 @@ struct MenuView: View {
             VStack(spacing: 0) {
                 row("Open OpenOats", "macwindow", key: "o") { AppActions.openMainWindow() }
                 row("Settings…", "gearshape", key: ",") { AppActions.openSettings() }
+                row("OpenOats Extras", "plus.circle") {
+                    if let app = ExtrasView.installed { NSWorkspace.shared.openApplication(at: app, configuration: .init()) } else {
+                        Dock.show()
+                        openWindow(id: ExtrasView.windowID)
+                    }
+                }
                 row("Check for Updates…", "arrow.down.circle") { Updater.shared.check() }
                 row("Quit OpenOats", "power", key: "q") { NSApp.terminate(nil) }
             }
@@ -275,8 +282,10 @@ struct ProcessingBar: View {
 }
 
 /// The OpenOats mark, as in the app icon: two concentric white rings on a black tile.
+/// With `plus`, the OpenOats Extras mark: a plus where the inner ring is.
 struct OatMark: View {
     var size: CGFloat
+    var plus = false
 
     var body: some View {
         RoundedRectangle(cornerRadius: size * 0.225, style: .continuous)
@@ -285,7 +294,12 @@ struct OatMark: View {
                 ZStack {
                     // Ring centrelines and widths measured from AppIcon.png (1024 px).
                     Circle().strokeBorder(.white, lineWidth: size * 0.081).frame(width: size * 0.664, height: size * 0.664)
-                    Circle().strokeBorder(.white, lineWidth: size * 0.07).frame(width: size * 0.344, height: size * 0.344)
+                    if plus {
+                        Rectangle().fill(.white).frame(width: size * 0.07, height: size * 0.344)
+                        Rectangle().fill(.white).frame(width: size * 0.344, height: size * 0.07)
+                    } else {
+                        Circle().strokeBorder(.white, lineWidth: size * 0.07).frame(width: size * 0.344, height: size * 0.344)
+                    }
                 }
             }
             .frame(width: size, height: size)
