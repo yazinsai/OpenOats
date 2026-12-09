@@ -100,6 +100,7 @@ jobs:
       - name: Build .app
         env:
           CODESIGN_IDENTITY: ${{ env.CODESIGN_IDENTITY }}
+          GOOGLE_CLIENT_SECRET: ${{ secrets.GOOGLE_CLIENT_SECRET }}
         run: |
           chmod +x scripts/build_swift_app.sh
           ./scripts/build_swift_app.sh

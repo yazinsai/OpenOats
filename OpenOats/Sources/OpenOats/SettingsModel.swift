@@ -154,7 +154,7 @@ final class SettingsModel: ObservableObject {
         calendarDenied = CalendarTitles.denied
     }
 
-    /// Signs in in the browser. Both features stay off until turned on; the one whose scope the user unticked can't be.
+    /// Signs in in the browser. Connecting is the opt-in, so each feature whose scope the user granted turns on.
     func connectGoogle() {
         googleProblem = nil
         googleConnecting = Task {
@@ -162,6 +162,8 @@ final class SettingsModel: ObservableObject {
                 let account = GoogleOAuthClient.account
                 let scopes = try await account.connect { url in Task { @MainActor in NSWorkspace.shared.open(url) } }
                 settings.google.scopes = scopes
+                settings.google.calendarTitles = scopes.contains(.calendar)
+                settings.google.driveCopy = scopes.contains(.drive)
                 settings.google.email = scopes.contains(.drive) ? try? await account.email() : nil
                 NSApp.activate()
                 AppModel.shared.syncDrive()

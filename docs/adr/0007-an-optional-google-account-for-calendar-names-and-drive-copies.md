@@ -1,6 +1,6 @@
 # An optional Google account names Meetings from Google Calendar and copies them to Drive
 
-Many users keep their meetings in a Google Calendar the Mac's Calendar app doesn't show, and want their Meeting files somewhere other than this Mac. Settings › General has an optional "Google account" section: Connect, then two switches, "Name Meetings after Google Calendar events" and "Copy Meetings to Google Drive". Both are off until the user turns them on, also after Connect. The section is hidden in builds without an OAuth client (`GoogleOAuthClient.swift`).
+Many users keep their meetings in a Google Calendar the Mac's Calendar app doesn't show, and want their Meeting files somewhere other than this Mac. Settings › General has an optional "Google account" section: Connect, then two switches, "Name Meetings after Google Calendar events" and "Copy Meetings to Google Drive". Connect is the opt-in: it turns on each switch whose scope the user granted. Drive copies only Meetings recorded while its switch is on, never older ones. The section is hidden in builds without the OAuth client secret, which the build stamps into Info.plist from `GOOGLE_CLIENT_SECRET` (a repository secret in CI) so it stays out of git.
 
 ## What is asked for, and what is sent where
 
