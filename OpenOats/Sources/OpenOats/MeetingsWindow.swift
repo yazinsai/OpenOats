@@ -134,7 +134,11 @@ struct MeetingsWindow: View {
                 rename: { title in
                     guard renaming == entry.id else { return }
                     renaming = nil
-                    if let title, title != entry.title { perform { try model.store.rename(entry, to: title) } }
+                    guard let title, title != entry.title else { return }
+                    perform {
+                        try model.store.rename(entry, to: title)
+                        model.syncDrive() // the Drive copy takes the new name
+                    }
                 },
                 retry: { retry(entry) }, stop: { model.stop() }
             ) { actions(entry) }

@@ -66,6 +66,7 @@ struct GeneralTab: View {
                     + "or a call link. Your calendar is read on this Mac and isn't sent anywhere.")
                     .foregroundStyle(.secondary)
             }
+            if GoogleOAuthClient.configured { GoogleSection(model: model) }
             Section {
                 TextEditor(text: $model.vocabulary).font(.body).frame(height: 110)
             } header: { Text("Vocabulary") } footer: {
@@ -76,6 +77,47 @@ struct GeneralTab: View {
         .formStyle(.grouped)
         .onAppear(perform: model.refreshCalendarAccess)
         .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in model.refreshCalendarAccess() }
+    }
+}
+
+/// Connect, the two features (each needing its own scope), and the Drive folder.
+struct GoogleSection: View {
+    @ObservedObject var model: SettingsModel
+
+    var body: some View {
+        let google = model.settings.google
+        Section {
+            if google.connected {
+                LabeledContent(google.email ?? "Connected") { Button("Disconnect", action: model.disconnectGoogle) }
+            } else if model.googleConnecting != nil {
+                LabeledContent("Finish signing in in your browser…") { Button("Cancel", action: model.cancelGoogle) }
+            } else {
+                LabeledContent("Google account") { Button("Connect…", action: model.connectGoogle) }
+            }
+            if let problem = model.googleProblem { Text(problem).foregroundStyle(.secondary) }
+            Toggle("Name Meetings after Google Calendar events", isOn: $model.settings.google.calendarTitles)
+                .disabled(!google.scopes.contains(.calendar))
+            if google.connected, !google.scopes.contains(.calendar) {
+                Text("Calendar access wasn't allowed. Disconnect and connect again to allow it.").foregroundStyle(.secondary)
+            }
+            Toggle("Copy Meetings to Google Drive", isOn: $model.settings.google.driveCopy)
+                .disabled(!google.scopes.contains(.drive))
+            if google.connected, !google.scopes.contains(.drive) {
+                Text("Drive access wasn't allowed. Disconnect and connect again to allow it.").foregroundStyle(.secondary)
+            }
+            if google.copiesToDrive {
+                if let id = google.driveFolderID {
+                    LabeledContent("Drive folder") { Link("Open in Drive", destination: URL(string: "https://drive.google.com/drive/folders/\(id)")!) }
+                } else {
+                    TextField("Drive folder", text: $model.settings.google.driveFolderName)
+                }
+                if let problem = model.driveProblem { Text(problem).foregroundStyle(.secondary) }
+            }
+        } header: { Text("Google account") } footer: {
+            Text("Optional. Event titles come from your primary Google Calendar when a recording stops. Each finished Meeting "
+                + "file, and its audio if kept, is copied to a Drive folder OpenOats creates; OpenOats can't see your other files.")
+                .foregroundStyle(.secondary)
+        }
     }
 }
 

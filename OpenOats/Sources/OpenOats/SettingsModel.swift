@@ -17,6 +17,7 @@ final class SettingsModel: ObservableObject {
             if settings.notes != oldValue.notes { notesTest = nil }
             if settings.transcription != oldValue.transcription { transcriptionTest = nil }
             if settings.askToRecordCalls != oldValue.askToRecordCalls { AppModel.shared.watchCalls() }
+            if settings.google.copiesToDrive, !oldValue.google.copiesToDrive { AppModel.shared.syncDrive() }
         }
     }
     @Published var hotkey = Hotkey.saved { didSet { Hotkey.saved = hotkey } }
@@ -29,6 +30,11 @@ final class SettingsModel: ObservableObject {
     @Published private(set) var systemAudio: String?
     @Published private(set) var calendarAllowed = CalendarTitles.allowed
     @Published private(set) var calendarDenied = CalendarTitles.denied
+    /// The browser sign-in in progress; Cancel stops it.
+    @Published private(set) var googleConnecting: Task<Void, Never>?
+    @Published private(set) var googleProblem: String?
+    /// Why the last Drive copy failed; cleared by the next one that succeeds.
+    @Published var driveProblem: String?
     private var monitor: Any?
 
     /// Parakeet's languages plus common Whisper ones; "" = the system language.
@@ -146,6 +152,39 @@ final class SettingsModel: ObservableObject {
     func refreshCalendarAccess() {
         calendarAllowed = CalendarTitles.allowed
         calendarDenied = CalendarTitles.denied
+    }
+
+    /// Signs in in the browser. Connecting is the opt-in, so each feature whose scope the user granted turns on.
+    func connectGoogle() {
+        googleProblem = nil
+        googleConnecting = Task {
+            do {
+                let account = GoogleOAuthClient.account
+                let scopes = try await account.connect { url in Task { @MainActor in NSWorkspace.shared.open(url) } }
+                settings.google.scopes = scopes
+                settings.google.calendarTitles = scopes.contains(.calendar)
+                settings.google.driveCopy = scopes.contains(.drive)
+                settings.google.email = scopes.contains(.drive) ? try? await account.email() : nil
+                NSApp.activate()
+                AppModel.shared.syncDrive()
+            } catch is CancellationError {
+            } catch {
+                googleProblem = error.localizedDescription
+            }
+            googleConnecting = nil
+        }
+    }
+
+    func cancelGoogle() { googleConnecting?.cancel() }
+
+    /// Revokes the token at Google and forgets it here. The Drive folder is kept, for a later Connect.
+    func disconnectGoogle() {
+        settings.google.scopes = []
+        settings.google.email = nil
+        settings.google.calendarTitles = false
+        settings.google.driveCopy = false
+        driveProblem = nil
+        Task { await GoogleOAuthClient.account.disconnect() }
     }
 
     func requestMic() {

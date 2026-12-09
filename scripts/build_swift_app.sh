@@ -86,6 +86,11 @@ else
   echo "Warning: no git tag found and APP_VERSION unset; bundle keeps placeholder version"
 fi
 
+# The Google OAuth client secret (GoogleOAuthClient.swift). Without it the app hides the Google account.
+if [[ -n "${GOOGLE_CLIENT_SECRET:-}" ]]; then
+  /usr/libexec/PlistBuddy -c "Add :GoogleClientSecret string $GOOGLE_CLIENT_SECRET" "$APP_DIR/Contents/Info.plist"
+fi
+
 # Copy app icon
 ICON_PATH="$SWIFT_DIR/Sources/OpenOats/Assets/AppIcon.icns"
 if [[ -f "$ICON_PATH" ]]; then

@@ -15,12 +15,12 @@ enum CalendarTitles {
         (try? await EKEventStore().requestFullAccessToEvents()) ?? false
     }
 
-    /// The event title for a recording, or nil. A fresh store each time, so calendars added since are seen.
-    static func title(for recording: DateInterval) -> String? {
-        guard allowed, recording.duration > 0 else { return nil }
+    /// The events a recording overlaps. A fresh store each time, so calendars added since are seen.
+    static func events(in recording: DateInterval) -> [CalendarEvent] {
+        guard allowed else { return [] }
         let store = EKEventStore()
-        let events = store.events(matching: store.predicateForEvents(withStart: recording.start, end: recording.end, calendars: nil))
-        return CalendarEvent.title(for: recording, in: events.compactMap(CalendarEvent.init))
+        return store.events(matching: store.predicateForEvents(withStart: recording.start, end: recording.end, calendars: nil))
+            .compactMap(CalendarEvent.init)
     }
 }
 
@@ -34,7 +34,4 @@ extension CalendarEvent {
         let link = event.url != nil || Self.callHosts.contains { text.contains($0) }
         self.init(title: event.title ?? "", start: event.startDate, end: event.endDate, withOthers: others || link)
     }
-
-    private static let callHosts = ["meet.google.com", "zoom.us", "teams.microsoft.com", "teams.live.com", "webex.com",
-                                    "whereby.com", "around.co", "facetime.apple.com"]
 }
