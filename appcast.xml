@@ -6,22 +6,24 @@
     <description>Most recent updates to OpenOats</description>
     <language>en</language>
     <item>
-      <title>Version 2.3.0</title>
-      <link>https://github.com/yazinsai/OpenOats/releases/tag/v2.3.0</link>
-      <pubDate>Mon, 07 Dec 2026 15:32:25 GMT</pubDate>
-      <sparkle:version>2.3.0</sparkle:version>
-      <sparkle:shortVersionString>2.3.0</sparkle:shortVersionString>
+      <title>Version 2.4.0</title>
+      <link>https://github.com/yazinsai/OpenOats/releases/tag/v2.4.0</link>
+      <pubDate>Wed, 09 Dec 2026 09:26:44 GMT</pubDate>
+      <sparkle:version>2.4.0</sparkle:version>
+      <sparkle:shortVersionString>2.4.0</sparkle:shortVersionString>
       <sparkle:minimumSystemVersion>14.2</sparkle:minimumSystemVersion>
       <sparkle:minimumAutoupdateVersion>2.0.0</sparkle:minimumAutoupdateVersion>
       <sparkle:phasedRolloutInterval>86400</sparkle:phasedRolloutInterval>
       <description sparkle:format="markdown"><![CDATA[## New
 
-- **Cohere Transcribe 2 as a transcription backend.** Pick Cohere in Settings → Transcription and paste your Cohere API key. It handles messy meeting audio well, including calls that switch between languages mid-sentence.
-- **Opt-in.** On-device transcription is still the default. With Cohere picked, each track's audio is sent to Cohere's API after the meeting.
+- **Meet OpenOats Extras.** A new "OpenOats Extras" row in the menu panel introduces Extras, a free companion app with optional add-ons that run beside OpenOats and start and stop with your recordings: Screenshots (saves each new slide and shared screen, with its text), Call Assistant (live cue cards from Claude during a call) and Teleprompter (your script under your camera, hidden from screen share).
+- **One-click install.** Click Install and OpenOats downloads Extras, puts it in your Applications folder and opens it. Extras walks you through each add-on, and everything stays off until you turn it on. Once it's installed, the same row opens Extras.
+
+Nothing changes in OpenOats itself unless you install Extras.
 ]]></description>
-      <enclosure url="https://github.com/yazinsai/OpenOats/releases/download/v2.3.0/OpenOats.dmg"
-                 sparkle:edSignature="AwjZQOmeAB1i4pDWb6ayddyG560wVt5BBblWVnF3/YaDL+rqVnwBTrMpZ40SsfrGcw8XpMdjZxNO44BHcX63BQ=="
-                 length="6770881"
+      <enclosure url="https://github.com/yazinsai/OpenOats/releases/download/v2.4.0/OpenOats.dmg"
+                 sparkle:edSignature="29AB+qVBgqb4A497ee/DHPuFrPxIdVNIALMpD65zfJY5Uw1/DqlMWYiPs9+DroX3xfmSUNh0ep6qJc29f2AzDQ=="
+                 length="6840225"
                  type="application/octet-stream" />
     </item>
   </channel>
