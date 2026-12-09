@@ -35,6 +35,8 @@ final class AppModel: ObservableObject {
     private var quitting = false
     /// A recording was stopped because the Mac went to sleep; on wake, Meeting detection starts over.
     private var stoppedForSleep = false
+    /// The latest Drive pass; the next one waits for it, so no file is uploaded twice.
+    private var driveSync: Task<Void, Never>?
 
     var onboarded: Bool {
         get { settings.consentAcknowledged }
@@ -44,14 +46,16 @@ final class AppModel: ObservableObject {
     /// Migration, then recovery of Interrupted meetings, then the queue.
     func launch() {
         Migration.runIfNeeded(settings)
-        for meeting in store.recoverInterruptedMeetings() {
-            nameFromCalendar(meeting.folder)
+        let recovered = store.recoverInterruptedMeetings()
+        for meeting in recovered {
             Notifier.post(meeting.message, "Its Meeting file will be marked as interrupted.", meeting: meeting.folder.id)
         }
         Task {
+            for meeting in recovered { await nameFromCalendar(meeting.folder) }
             await processing.resumePending()
             refreshQueue()
         }
+        syncDrive()
         watchCalls()
         watchSleep()
     }
@@ -153,17 +157,64 @@ final class AppModel: ObservableObject {
         lowDiskSpace = nil
         recordingCall = nil
         do { try recorder.stop() } catch { Notifier.post("The recording didn't close cleanly", error.localizedDescription) }
-        nameFromCalendar(recorder.folder)
-        enqueue(recorder.folder)
+        queueRecorded(recorder.folder)
     }
 
-    /// With "Name Meetings from your calendar" on, titles a just-recorded Meeting after the event it was part of,
-    /// before Processing writes its Meeting file. Without a matching event the Notes title is used, as always.
-    private func nameFromCalendar(_ folder: MeetingFolder) {
-        guard settings.load().titleFromCalendar == true, let status = try? folder.readStatus(), status.title == nil,
-              let end = status.endedAt, end > status.startedAt,
-              let title = CalendarTitles.title(for: DateInterval(start: status.startedAt, end: end)) else { return }
-        _ = try? folder.updateStatus { $0.title = title }
+    /// Names a just-recorded Meeting from the calendar, then queues it, so its Meeting file is written with that title.
+    private func queueRecorded(_ folder: MeetingFolder) {
+        Task {
+            await nameFromCalendar(folder)
+            enqueue(folder)
+        }
+    }
+
+    /// With "Name Meetings after calendar events" (this Mac's calendars) or its Google Calendar counterpart on,
+    /// titles a just-recorded Meeting after the event it was part of, before Processing writes its Meeting file.
+    /// Without a match, or with Google unreachable, the Notes title is used, as always.
+    private func nameFromCalendar(_ folder: MeetingFolder) async {
+        let s = settings.load()
+        guard s.titleFromCalendar == true || s.google.namesFromCalendar, let status = try? folder.readStatus(), status.title == nil,
+              let end = status.endedAt, end > status.startedAt else { return }
+        let recording = DateInterval(start: status.startedAt, end: end)
+        var events = s.titleFromCalendar == true ? CalendarTitles.events(in: recording) : []
+        if s.google.namesFromCalendar { events += (try? await GoogleOAuthClient.account.events(in: recording)) ?? [] }
+        guard let title = CalendarEvent.title(for: recording, in: events) else { return }
+        _ = try? folder.updateStatus { $0.title = $0.title ?? title }
+    }
+
+    /// Copies what finished Meetings marked for Drive still lack, one pass at a time: on launch, after a Meeting
+    /// finishes, after a Rename, and on Connect. A pass that fails (offline, access removed) is tried again on the
+    /// next of those; the Meeting itself is never affected.
+    func syncDrive() {
+        let previous = driveSync
+        driveSync = Task {
+            await previous?.value
+            await copyToDrive()
+        }
+    }
+
+    private func copyToDrive() async {
+        let google = settings.load().google
+        guard google.copiesToDrive else { return }
+        let pending = store.list().filter { !$0.isBusy && !$0.driveUploads().isEmpty }
+        guard !pending.isEmpty else { return }
+        let account = GoogleOAuthClient.account
+        do {
+            let name = google.driveFolderName.trimmingCharacters(in: .whitespaces)
+            let folderID = try await account.driveFolder(id: google.driveFolderID, name: name.isEmpty ? "OpenOats" : name)
+            if folderID != google.driveFolderID { SettingsModel.shared.settings.google.driveFolderID = folderID }
+            for folder in pending {
+                for upload in folder.driveUploads() {
+                    let id = try await account.upload(upload, to: folderID)
+                    try? folder.recordDriveUpload(upload, id: id) // fails only if the Meeting was deleted meanwhile
+                }
+            }
+            SettingsModel.shared.driveProblem = nil
+        } catch {
+            // One notification per run of failures; Settings shows the latest.
+            if SettingsModel.shared.driveProblem == nil { Notifier.post("Couldn't copy to Google Drive", error.localizedDescription) }
+            SettingsModel.shared.driveProblem = error.localizedDescription
+        }
     }
 
     /// Queues a Meeting (after Stop, Retry, re-process, import).
@@ -205,8 +256,7 @@ final class AppModel: ObservableObject {
                 recordingCall = nil
             }
             Notifier.post("Recording stopped", reason)
-            nameFromCalendar(folder)
-            enqueue(folder)
+            queueRecorded(folder)
         }
     }
 
@@ -276,6 +326,8 @@ final class AppModel: ObservableObject {
         case .done:
             let name = status?.meetingFile.map { URL(fileURLWithPath: $0).deletingPathExtension().lastPathComponent } ?? ""
             Notifier.post("Meeting file ready", name, meeting: folder.id)
+            if settings.load().google.copiesToDrive { _ = try? folder.updateStatus { $0.drive = $0.drive ?? DriveCopy() } }
+            syncDrive()
         case .needsAttention: Notifier.post("A Meeting needs attention", status?.lastError ?? "", meeting: folder.id)
         case .processing where !folder.isBusy: fail(folder, "Processing stopped unexpectedly.")
         default: break // deleted, or another OpenOats (the CLI) is processing it
