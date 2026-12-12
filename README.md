@@ -14,6 +14,10 @@
 > If you need a hosted recording API, [Recall.ai](https://dub.sh/openoats) records Zoom, Google Meet, Microsoft Teams, in-person meetings and more.
 
 <p align="center">
+  <sub>Building for people who record meetings? <a href="#sponsor-openoats">Sponsor OpenOats</a>.</sub>
+</p>
+
+<p align="center">
   <a href="https://github.com/yazinsai/OpenOats/releases/latest/download/OpenOats.dmg"><img src="https://img.shields.io/badge/Download_for_Mac-DMG-black?style=for-the-badge&logo=apple&logoColor=white" alt="Download for Mac" /></a>
 </p>
 
@@ -140,6 +144,16 @@ UITests/                      UI smoke suite
 scripts/                      Build, sign, package, appcast and cask scripts
 docs/                         Meeting file format, ADRs, release notes
 ```
+
+## Sponsor OpenOats
+
+OpenOats is used by people who record their meetings on a Mac and bring their own transcription and AI services. Sponsorships start at $500/month and include:
+
+- A featured callout at the top of this README.
+- A built-in integration in the app, so people can connect your service and sign up from Settings.
+- A launch post from [@OpenOats](https://x.com/OpenOats).
+
+Sponsor through [GitHub Sponsors](https://github.com/sponsors/yazinsai) or email [partners@openoats.com](mailto:partners@openoats.com).
 
 ## License
 
