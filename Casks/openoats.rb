@@ -8,7 +8,6 @@ cask "openoats" do
   desc "Minimal meeting recorder that turns calls into markdown notes and transcripts"
   homepage "https://github.com/yazinsai/OpenOats"
 
-  auto_updates true
   # Homebrew uses major releases; the app bundle requires macOS 14.2+.
   depends_on macos: :sonoma
 
