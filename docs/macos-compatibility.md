@@ -29,10 +29,10 @@ executable's Mach-O minimum OS. Package CI runs it on the existing modern
 build runner; this is not a substitute for testing a release on Sonoma.
 
 The release workflow reads `LSMinimumSystemVersion` from the built app for
-both the Sparkle appcast and the Homebrew cask update. This also preserves the
-correct minimum when rebuilding a historical release. The checked-in cask must
-continue to describe its currently published binary until a new compatible
-release replaces its version and checksum.
+the Sparkle appcast. This also preserves the correct minimum when rebuilding a
+historical release. The Homebrew cask always installs the latest release
+(`version :latest`), so its `depends_on macos:` must be raised by hand in the
+same change that raises the minimum.
 
 ## Audio regressions covered
 
