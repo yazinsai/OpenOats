@@ -19,6 +19,8 @@ public struct Settings: Codable, Sendable, Equatable {
     /// Name Meetings after the calendar event they happened in. nil until the user chooses, so the app can offer it once.
     public var titleFromCalendar: Bool?
     public var google = GoogleSettings()
+    /// Anonymous counts (`Usage` in the app): Meetings, their length and language, the Mac's language and region.
+    public var shareUsage = true
 
     public init() {}
 
@@ -36,6 +38,7 @@ public struct Settings: Codable, Sendable, Equatable {
         ignoredCallApps = try c.decodeIfPresent([String].self, forKey: .ignoredCallApps) ?? []
         titleFromCalendar = try c.decodeIfPresent(Bool.self, forKey: .titleFromCalendar)
         google = try c.decodeIfPresent(GoogleSettings.self, forKey: .google) ?? d.google
+        shareUsage = try c.decodeIfPresent(Bool.self, forKey: .shareUsage) ?? true
     }
 
     /// The language a new Meeting is recorded in.
