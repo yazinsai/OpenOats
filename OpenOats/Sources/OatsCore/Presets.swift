@@ -14,10 +14,10 @@ public struct Preset<Kind: Codable & Sendable & Hashable>: Sendable, Hashable {
 
 extension Preset where Kind == NotesBackendType {
     public static let all: [Preset] = [
-        Preset(name: "OpenAI", type: .openAICompatible, address: "https://api.openai.com/v1", model: "gpt-4.1-mini", needsKey: true),
+        Preset(name: "OpenAI", type: .openAICompatible, address: "https://api.openai.com/v1", model: "gpt-6-luna", needsKey: true),
         Preset(name: "OpenRouter", type: .openAICompatible, address: "https://openrouter.ai/api/v1",
                model: "google/gemini-3-flash-preview", needsKey: true),
-        Preset(name: "Requesty", type: .openAICompatible, address: "https://router.requesty.ai/v1", model: "openai/gpt-4o-mini", needsKey: true),
+        Preset(name: "Requesty", type: .openAICompatible, address: "https://router.requesty.ai/v1", model: "openai/gpt-6-luna", needsKey: true),
         Preset(name: "Anthropic", type: .anthropic, address: "https://api.anthropic.com", model: "claude-sonnet-4-6", needsKey: true),
         Preset(name: "Gemini", type: .gemini, address: "https://generativelanguage.googleapis.com/v1beta",
                model: "gemini-3-flash-preview", needsKey: true),

@@ -35,7 +35,7 @@ extension TranscriptionBackend {
 
 /// A language model that only ever sees text: system + user prompt in, text out.
 public protocol NotesBackend: Sendable {
-    /// Short name recorded in `meeting.json`, e.g. `openai-compatible:gpt-4.1-mini`.
+    /// Short name recorded in `meeting.json`, e.g. `openai-compatible:gpt-6-luna`.
     var name: String { get }
     /// Approximate context size in tokens, used to decide when to summarise in pieces.
     var contextTokens: Int { get }
