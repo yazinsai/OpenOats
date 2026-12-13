@@ -210,6 +210,13 @@ struct AdvancedTab: View {
                 Button("Reset to Default") { model.settings.notesPrompt = nil }.disabled(model.settings.notesPrompt == nil)
             }
             Toggle("Delete audio after Processing", isOn: $model.settings.deleteAudioAfterProcessing)
+            Section {
+                Toggle("Share anonymous usage stats", isOn: $model.settings.shareUsage)
+            } footer: {
+                Text("How many Meetings are recorded, how long they are and their language, with your Mac's language and region "
+                    + "and a random ID. Never audio, text, titles or names.")
+                    .foregroundStyle(.secondary)
+            }
         }
         .formStyle(.grouped)
     }
