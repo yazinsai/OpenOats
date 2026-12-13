@@ -1,18 +1,13 @@
 cask "openoats" do
-  version "2.1.0"
-  sha256 "d8c1e7377f5ca479567b6301d69fe32430b4da848b5f0faad90d718efd090c39"
+  # Always the newest release, so the cask never needs a bump; the app updates itself (Sparkle).
+  version :latest
+  sha256 :no_check
 
-  url "https://github.com/yazinsai/OpenOats/releases/download/v#{version}/OpenOats.dmg"
+  url "https://github.com/yazinsai/OpenOats/releases/latest/download/OpenOats.dmg"
   name "OpenOats"
   desc "Minimal meeting recorder that turns calls into markdown notes and transcripts"
   homepage "https://github.com/yazinsai/OpenOats"
 
-  livecheck do
-    url :url
-    strategy :github_latest
-  end
-
-  auto_updates true
   # Homebrew uses major releases; the app bundle requires macOS 14.2+.
   depends_on macos: :sonoma
 

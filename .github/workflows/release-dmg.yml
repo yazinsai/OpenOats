@@ -101,6 +101,7 @@ jobs:
         env:
           CODESIGN_IDENTITY: ${{ env.CODESIGN_IDENTITY }}
           GOOGLE_CLIENT_SECRET: ${{ secrets.GOOGLE_CLIENT_SECRET }}
+          APP_VERSION: ${{ env.RELEASE_VERSION }} # not git describe, which can pick another tag on the same commit
         run: |
           chmod +x scripts/build_swift_app.sh
           ./scripts/build_swift_app.sh
@@ -135,7 +136,7 @@ jobs:
           gh release upload "${RELEASE_TAG}" dist/OpenOats.dmg --clobber
 
       - name: Sign DMG and update appcast
-        # Prereleases never reach the feed or the cask; download the DMG from the release instead.
+        # Prereleases never reach the feed; download the DMG from the release instead.
         if: github.event.release.prerelease != true
         env:
           SPARKLE_EDDSA_KEY: ${{ secrets.SPARKLE_EDDSA_KEY }}
@@ -186,58 +187,3 @@ jobs:
           git add appcast.xml
           git commit -m "Update appcast for ${RELEASE_VERSION}" || echo "No changes to commit"
           git push origin gh-pages
-
-      - name: Update Homebrew cask
-        if: github.event.release.prerelease != true
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          SHA256=$(shasum -a 256 dist/OpenOats.dmg | awk '{print $1}')
-          MINIMUM_MACOS_VERSION=$(/usr/libexec/PlistBuddy -c 'Print :LSMinimumSystemVersion' dist/OpenOats.app/Contents/Info.plist)
-          REPO_URL="https://x-access-token:${GH_TOKEN}@github.com/yazinsai/OpenOats.git"
-
-          git clone --branch main --single-branch "$REPO_URL" /tmp/openoats-main
-
-          chmod +x /tmp/openoats-main/scripts/update_homebrew_cask.sh
-          /tmp/openoats-main/scripts/update_homebrew_cask.sh "$RELEASE_VERSION" "$SHA256" "$MINIMUM_MACOS_VERSION"
-
-          cd /tmp/openoats-main
-          git config user.name "github-actions[bot]"
-          git config user.email "github-actions[bot]@users.noreply.github.com"
-          git add Casks/openoats.rb
-          if git diff --cached --quiet; then
-            echo "No cask changes to commit"
-            exit 0
-          fi
-
-          git commit -m "Update Homebrew cask for ${RELEASE_VERSION}"
-
-          if git push origin main; then
-            exit 0
-          fi
-
-          BRANCH="automation/homebrew-cask-${RELEASE_VERSION}"
-          git checkout -B "$BRANCH"
-          git push origin "$BRANCH" --force
-
-          EXISTING_PR=$(gh pr list \
-            --repo yazinsai/OpenOats \
-            --head "$BRANCH" \
-            --state open \
-            --json number \
-            --jq '.[0].number // empty')
-
-          if [[ -n "$EXISTING_PR" ]]; then
-            echo "Open PR #$EXISTING_PR already exists for $BRANCH"
-            exit 0
-          fi
-
-          gh pr create \
-            --repo yazinsai/OpenOats \
-            --base main \
-            --head "$BRANCH" \
-            --title "Update Homebrew cask for ${RELEASE_VERSION}" \
-            --body "Automated follow-up from the release workflow because direct pushes to protected \`main\` are blocked by branch protection." || {
-              echo "::warning::Unable to create the Homebrew cask PR automatically. Branch ${BRANCH} was pushed and can be opened manually."
-              exit 0
-            }
