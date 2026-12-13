@@ -1,6 +1,6 @@
 cask "openoats" do
-  version "2.1.0"
-  sha256 "d8c1e7377f5ca479567b6301d69fe32430b4da848b5f0faad90d718efd090c39"
+  version "2.5.0"
+  sha256 "d4a7aae628223263c5671aba3522d4fab36dce511ef4230a78292307eaff0b31"
 
   url "https://github.com/yazinsai/OpenOats/releases/download/v#{version}/OpenOats.dmg"
   name "OpenOats"

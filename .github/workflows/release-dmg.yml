@@ -101,6 +101,7 @@ jobs:
         env:
           CODESIGN_IDENTITY: ${{ env.CODESIGN_IDENTITY }}
           GOOGLE_CLIENT_SECRET: ${{ secrets.GOOGLE_CLIENT_SECRET }}
+          APP_VERSION: ${{ env.RELEASE_VERSION }} # not git describe, which can pick another tag on the same commit
         run: |
           chmod +x scripts/build_swift_app.sh
           ./scripts/build_swift_app.sh
