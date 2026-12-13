@@ -58,6 +58,7 @@ final class AppModel: ObservableObject {
         syncDrive()
         watchCalls()
         watchSleep()
+        Usage.send("app_launched")
     }
 
     /// Closing the lid (or any sleep) ends the recording, and the Meeting is processed like any other: the `oats`
@@ -162,6 +163,9 @@ final class AppModel: ObservableObject {
 
     /// Names a just-recorded Meeting from the calendar, then queues it, so its Meeting file is written with that title.
     private func queueRecorded(_ folder: MeetingFolder) {
+        if let status = try? folder.readStatus() {
+            Usage.send("meeting_recorded", ["minutes": Int(((status.length ?? 0) / 60).rounded()), "language": status.language ?? ""])
+        }
         Task {
             await nameFromCalendar(folder)
             enqueue(folder)

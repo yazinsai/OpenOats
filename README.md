@@ -53,7 +53,8 @@ That's the whole app. There is nothing to set up before your first meeting and n
 ## Private by default
 
 - Transcription runs on your Mac: Parakeet v3 for 25 European languages and Whisper large-v3-turbo for the rest, picked from your language setting.
-- Nothing leaves your Mac unless you turn on a cloud service yourself. There is no account to create.
+- Your audio, transcripts and notes never leave your Mac unless you turn on a cloud service yourself. There is no account to create.
+- Anonymous usage stats, off in Settings › Advanced.
 - API keys you add are stored in the macOS Keychain.
 - Meeting files are plain markdown in a folder you choose. They open in Obsidian or any editor, and action items use Dataview fields (`[owner:: You]`, `[due:: 2026-11-20]`).
 - You can have the audio deleted once the Meeting file is written.
