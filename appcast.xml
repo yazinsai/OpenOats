@@ -8,7 +8,7 @@
     <item>
       <title>Version 2.5.0</title>
       <link>https://github.com/yazinsai/OpenOats/releases/tag/v2.5.0</link>
-      <pubDate>Sun, 13 Dec 2026 07:38:02 GMT</pubDate>
+      <pubDate>Sun, 13 Dec 2026 07:46:10 GMT</pubDate>
       <sparkle:version>2.5.0</sparkle:version>
       <sparkle:shortVersionString>2.5.0</sparkle:shortVersionString>
       <sparkle:minimumSystemVersion>14.2</sparkle:minimumSystemVersion>
@@ -22,8 +22,8 @@
 Both are optional and off until you connect. Google data goes only between your Mac and Google, and never to any AI provider. Details: https://openoats.com/privacy
 ]]></description>
       <enclosure url="https://github.com/yazinsai/OpenOats/releases/download/v2.5.0/OpenOats.dmg"
-                 sparkle:edSignature="pZVf5BDZ8Zm1FYppYzvsuWDbLBA4QyhTbcbifT3Eixo1ek2E/k+jgE1+oLloEI3y+INROjxJJaMnUs1Mo4b/CA=="
-                 length="7062408"
+                 sparkle:edSignature="mWAAvnBn6ErIxKZHMKIJcH0eAIwkAzcbJrTl1CRwOHqQuTFY62mdv+nTUFaF9OgHF4rGpfC3a5eD/ePHqoZcBQ=="
+                 length="7061992"
                  type="application/octet-stream" />
     </item>
   </channel>
