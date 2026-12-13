@@ -6,24 +6,25 @@
     <description>Most recent updates to OpenOats</description>
     <language>en</language>
     <item>
-      <title>Version 2.5.0</title>
-      <link>https://github.com/yazinsai/OpenOats/releases/tag/v2.5.0</link>
-      <pubDate>Sun, 13 Dec 2026 07:46:10 GMT</pubDate>
-      <sparkle:version>2.5.0</sparkle:version>
-      <sparkle:shortVersionString>2.5.0</sparkle:shortVersionString>
+      <title>Version 2.6.0</title>
+      <link>https://github.com/yazinsai/OpenOats/releases/tag/v2.6.0</link>
+      <pubDate>Sun, 13 Dec 2026 16:57:49 GMT</pubDate>
+      <sparkle:version>2.6.0</sparkle:version>
+      <sparkle:shortVersionString>2.6.0</sparkle:shortVersionString>
       <sparkle:minimumSystemVersion>14.2</sparkle:minimumSystemVersion>
       <sparkle:minimumAutoupdateVersion>2.0.0</sparkle:minimumAutoupdateVersion>
       <sparkle:phasedRolloutInterval>86400</sparkle:phasedRolloutInterval>
       <description sparkle:format="markdown"><![CDATA[## New
 
-- **Name Meetings after Google Calendar events.** Connect a Google account in Settings, General, Google account, and each Meeting takes the title of the calendar event it happened during.
-- **Copy Meetings to Google Drive.** Finished Meetings (notes, transcript and, if you keep audio, the recordings) are copied to an "OpenOats" folder in your Drive. OpenOats can only see the files it creates there.
+- **Anonymous usage stats.** OpenOats now counts how many Meetings are recorded and how long they are, with their language and your Mac's language and region, under a random ID. It never sends audio, transcripts, notes, titles, names or IP addresses. Turn it off in Settings, Advanced. Details: https://openoats.com/privacy
 
-Both are optional and off until you connect. Google data goes only between your Mac and Google, and never to any AI provider. Details: https://openoats.com/privacy
+## Fixed
+
+- **OpenAI and Requesty notes presets use gpt-6-luna.** OpenAI shuts down gpt-4.1-mini and gpt-4o-mini on 14 Jan 2027. If you use one of these presets with the model field empty, you get the new model automatically.
 ]]></description>
-      <enclosure url="https://github.com/yazinsai/OpenOats/releases/download/v2.5.0/OpenOats.dmg"
-                 sparkle:edSignature="mWAAvnBn6ErIxKZHMKIJcH0eAIwkAzcbJrTl1CRwOHqQuTFY62mdv+nTUFaF9OgHF4rGpfC3a5eD/ePHqoZcBQ=="
-                 length="7061992"
+      <enclosure url="https://github.com/yazinsai/OpenOats/releases/download/v2.6.0/OpenOats.dmg"
+                 sparkle:edSignature="CJtVLXO3bf876Q3Ih5h2YETPZ09DLO7xneHG4LrzGIfqd5ACOmfSCbcQvMM/nQG3rqZiZrx+RMds4dni199BAQ=="
+                 length="7065375"
                  type="application/octet-stream" />
     </item>
   </channel>
