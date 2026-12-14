@@ -14,7 +14,7 @@ let package = Package(
     ],
     dependencies: [
         // FluidAudio breaks source in patch releases; pin exactly.
-        .package(url: "https://github.com/FluidInference/FluidAudio.git", exact: "0.13.5"),
+        .package(url: "https://github.com/FluidInference/FluidAudio.git", exact: "0.18.7"),
         .package(url: "https://github.com/argmaxinc/WhisperKit.git", .upToNextMinor(from: "0.17.0")),
         .package(url: "https://github.com/sparkle-project/Sparkle", from: "2.7.0"),
     ],
