@@ -67,7 +67,7 @@ That's the whole app. There is nothing to set up before your first meeting and n
 
 Out of the box you get the Transcript with no key and no service. To get Notes as well, pick a Notes backend in Settings › AI:
 
-- **On your Mac:** Ollama, LM Studio, MLX, llama.cpp
+- **On your Mac:** Ollama, LM Studio, MLX, llama.cpp, Rapid-MLX (sends anonymous usage stats unless started with `rapid-mlx --no-telemetry serve <model> --port 8000`)
 - **In the cloud:** OpenAI, OpenRouter, Requesty, Anthropic, Gemini, or any OpenAI-compatible endpoint
 
 The Notes backend only ever sees text. It writes the summary, decisions and action items, and fixes the spelling of names and terms you add under Vocabulary.
