@@ -26,6 +26,7 @@ extension Preset where Kind == NotesBackendType {
         Preset(name: "MLX", type: .openAICompatible, address: "http://localhost:8080/v1",
                model: "mlx-community/Llama-3.2-3B-Instruct-4bit", needsKey: false),
         Preset(name: "llama.cpp", type: .openAICompatible, address: "http://localhost:8080/v1", model: nil, needsKey: false),
+        Preset(name: "Rapid-MLX", type: .openAICompatible, address: "http://localhost:8000/v1", model: nil, needsKey: false),
     ]
 }
 

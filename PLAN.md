@@ -63,7 +63,7 @@ Stop  ─► queue ─► Processing (background priority, one Meeting at a time
 | Slot | Types (code) | Presets (data only) |
 |---|---|---|
 | Transcription | On-device · OpenAI-style `/audio/transcriptions` · ElevenLabs · AssemblyAI · Gemini | OpenAI, Groq, self-hosted Whisper server |
-| Notes | None · OpenAI-compatible chat · Anthropic · Gemini | OpenAI, OpenRouter, Requesty, Ollama, LM Studio, MLX, llama.cpp |
+| Notes | None · OpenAI-compatible chat · Anthropic · Gemini | OpenAI, OpenRouter, Requesty, Ollama, LM Studio, MLX, llama.cpp, Rapid-MLX |
 
 - **On-device:** Parakeet v3 (FluidAudio) for its 25 European languages, Whisper large-v3-turbo (WhisperKit) for everything else, picked by the language setting. Never shown as a model list.
 - **Cloud transcription** uploads the compressed track per track, so You/Them stays exact; long tracks are chunked to fit each API's limits.
