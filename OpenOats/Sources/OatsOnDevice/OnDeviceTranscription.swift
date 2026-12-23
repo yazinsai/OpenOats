@@ -138,6 +138,15 @@ public final class OnDeviceTranscription: TranscriptionBackend, @unchecked Senda
         return out + [start..<samples.count]
     }
 
+    /// The stretches of speech in a track, from the Silero voice detector (about 1 MB, downloaded on first use).
+    static func findSpeech(in audio: URL) async throws -> [ClosedRange<TimeInterval>] {
+        let detector = try await VadManager(config: VadConfig(defaultThreshold: 0.5),
+                                            modelDirectory: defaultModelsRoot.appendingPathComponent("vad"))
+        // Not split here: the detector cuts long speech mid-word.
+        let config = VadSegmentationConfig(minSpeechDuration: 0.25, minSilenceDuration: 0.5, maxSpeechDuration: .infinity, speechPadding: 0.25)
+        return try await detector.segmentSpeech(TrackAudio.samples(of: audio), config: config).map { $0.startTime...$0.endTime }
+    }
+
     /// False for near-silent spans, where Whisper hallucinates ("Thanks for watching").
     static func isAudible(_ segment: TimedSegment, in samples: [Float]) -> Bool {
         let range = max(0, Int(segment.start * 16_000))..<min(samples.count, Int(segment.end * 16_000) + 1)
@@ -182,6 +191,11 @@ extension BackendMakers {
     public static func withOnDevice(progress: (@Sendable (Double) -> Void)? = nil) -> BackendMakers {
         var makers = builtIn
         makers.transcription[.onDevice] = { _ in OnDeviceTranscription(progress: progress) }
+        makers.transcription[.openAIStyle] = {
+            var backend = OpenAIStyleTranscription($0)
+            backend.findSpeech = OnDeviceTranscription.findSpeech
+            return backend
+        }
         return makers
     }
 }

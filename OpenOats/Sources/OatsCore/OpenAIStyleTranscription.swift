@@ -1,7 +1,7 @@
 import Foundation
 
 /// The OpenAI-style `/audio/transcriptions` Transcription backend (OpenAI, Groq, Cohere, self-hosted Whisper servers).
-/// Uploads the track as m4a chunks under the 25 MB cap and shifts each chunk's segments by its offset.
+/// Uploads the track, for Whisper only its speech, as m4a chunks under the 25 MB cap and shifts each chunk's segments by its offset.
 public struct OpenAIStyleTranscription: TranscriptionBackend {
     public static let defaultAddress = "https://api.openai.com/v1"
     public var address: String
@@ -9,8 +9,11 @@ public struct OpenAIStyleTranscription: TranscriptionBackend {
     public var apiKey: String?
     public var client: CloudClient
     /// Chunk length. `gpt-4o*` models return text without timings and stop at 25 min, so they get short chunks.
-    /// Whisper sees its own earlier text within a request: one line invented in silence can repeat for minutes, so it gets 1 min.
+    /// Whisper sees its own earlier text within a request, so one invented line can repeat for minutes: without
+    /// `findSpeech` it gets 1 min.
     public var chunkSeconds: TimeInterval
+    /// Finds the stretches of speech in a track, so Whisper isn't sent silence, where it invents text ("Thank you.").
+    public var findSpeech: (@Sendable (URL) async throws -> [ClosedRange<TimeInterval>])?
 
     public var name: String { "openai-style:\(model)" }
     var timed: Bool { !model.hasPrefix("gpt-") }
@@ -34,13 +37,22 @@ public struct OpenAIStyleTranscription: TranscriptionBackend {
         let directory = FileManager.default.temporaryDirectory.appendingPathComponent("oats-upload-\(UUID().uuidString)")
         defer { try? FileManager.default.removeItem(at: directory) }
         var segments: [TimedSegment] = []
-        for chunk in try TrackAudio.compressedChunks(of: audio, maxSeconds: chunkSeconds, in: directory, flac: cohere) {
+        for chunk in try await chunks(of: audio, in: directory) {
             let duration = TrackAudio.duration(of: chunk.url)
             for s in try await transcribe(chunk, to: url, language: language) {
                 segments.append(TimedSegment(start: chunk.offset + (s.start ?? 0), end: chunk.offset + (s.end ?? duration), text: s.text))
             }
         }
         return segments
+    }
+
+    /// For Whisper, speech only, in pieces of one 30 s Whisper window ("VAD cut and merge", from WhisperX). Without a
+    /// speech detector, or if it fails (its model can't be downloaded offline), the whole track.
+    private func chunks(of audio: URL, in directory: URL) async throws -> [AudioChunk] {
+        if timed, !cohere, let speech = try? await findSpeech?(audio) {
+            return try TrackAudio.compressedChunks(of: audio, speech: speech, maxSeconds: 30, in: directory)
+        }
+        return try TrackAudio.compressedChunks(of: audio, maxSeconds: chunkSeconds, in: directory, flac: cohere)
     }
 
     private struct Response: Decodable {
