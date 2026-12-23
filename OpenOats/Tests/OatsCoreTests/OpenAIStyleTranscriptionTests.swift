@@ -90,6 +90,19 @@ import Testing
         #expect(segments.map(\.text) == Array(repeating: "Hello there.", count: 3))
     }
 
+    @Test func whisperGetsAtMostAMinutePerRequest() async throws {
+        let stub = StubHTTP { _, _ in Self.oneSegment }
+        let backend = OpenAIStyleTranscription(address: stub.base, apiKey: nil, session: stub.session)
+
+        let segments = try await backend.transcribe(try track(seconds: 130), language: "en")
+
+        let lengths = try stub.requests.map(uploadedSeconds)
+        try #require(lengths.count == 3)
+        #expect(lengths.allSatisfy { $0 <= 60.01 })
+        #expect(abs(lengths.reduce(0, +) - 130) < 0.05)
+        #expect(abs(segments[2].start - (lengths[0] + lengths[1] + 0.5)) < 0.05)
+    }
+
     @Test func textOnlyModelAsksForJSONAndSpansTheChunk() async throws {
         let stub = StubHTTP { _, _ in Self.json(["text": " Just text. "]) }
         let backend = OpenAIStyleTranscription(address: stub.base, model: "gpt-4o-mini-transcribe", apiKey: "k", session: stub.session)

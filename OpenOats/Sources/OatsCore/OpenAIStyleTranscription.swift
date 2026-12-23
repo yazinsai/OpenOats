@@ -9,6 +9,7 @@ public struct OpenAIStyleTranscription: TranscriptionBackend {
     public var apiKey: String?
     public var client: CloudClient
     /// Chunk length. `gpt-4o*` models return text without timings and stop at 25 min, so they get short chunks.
+    /// Whisper sees its own earlier text within a request: one line invented in silence can repeat for minutes, so it gets 1 min.
     public var chunkSeconds: TimeInterval
 
     public var name: String { "openai-style:\(model)" }
@@ -21,7 +22,7 @@ public struct OpenAIStyleTranscription: TranscriptionBackend {
         self.model = model ?? "whisper-1"
         self.apiKey = apiKey?.isEmpty == false ? apiKey : nil
         client = CloudClient(backend: URL(string: self.address)?.host ?? "Transcription backend", session: session)
-        chunkSeconds = self.model.hasPrefix("gpt-") ? 30 : self.model.hasPrefix("cohere-") ? 10 * 60 : 20 * 60
+        chunkSeconds = self.model.hasPrefix("gpt-") ? 30 : self.model.hasPrefix("cohere-") ? 10 * 60 : 60
     }
 
     public init(_ setup: BackendSetup<TranscriptionBackendType>) {
