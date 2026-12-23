@@ -142,6 +142,41 @@ extension TrackAudio {
         return chunks
     }
 
+    /// Writes only the stretches of `speech` (seconds from the track start) as `.m4a` chunks. Neighbours share a chunk,
+    /// pause included, while it stays within `maxSeconds`; longer speech is cut at a quiet point.
+    static func compressedChunks(of url: URL, speech: [ClosedRange<TimeInterval>], maxSeconds: TimeInterval, in directory: URL) throws -> [AudioChunk] {
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        let samples = try samples(of: url)
+        let limit = Int(maxSeconds * sampleRate)
+        var pieces: [Range<Int>] = []
+        for stretch in speech {
+            var start = min(Int(stretch.lowerBound * sampleRate), samples.count)
+            let end = min(Int(stretch.upperBound * sampleRate), samples.count)
+            if let last = pieces.last, end - last.lowerBound <= limit {
+                pieces[pieces.count - 1] = last.lowerBound..<end
+                continue
+            }
+            while end - start > limit {
+                let window = Array(samples[start + limit * 5 / 6..<start + limit])
+                let cut = start + limit * 5 / 6 + quietestCut(window, from: 0, to: window.count)
+                pieces.append(start..<cut)
+                start = cut
+            }
+            if start < end { pieces.append(start..<end) }
+        }
+        return try pieces.enumerated().map { index, piece in
+            let buffer = AVAudioPCMBuffer(pcmFormat: format, frameCapacity: AVAudioFrameCount(piece.count))!
+            buffer.frameLength = buffer.frameCapacity
+            samples.withUnsafeBufferPointer { buffer.floatChannelData![0].update(from: $0.baseAddress! + piece.lowerBound, count: piece.count) }
+            let chunk = AudioChunk(url: directory.appendingPathComponent("chunk-\(index).m4a"), offset: Double(piece.lowerBound) / sampleRate)
+            let settings: [String: Any] = [
+                AVFormatIDKey: kAudioFormatMPEG4AAC, AVSampleRateKey: sampleRate, AVNumberOfChannelsKey: 1, AVEncoderBitRateKey: 32_000,
+            ]
+            try AVAudioFile(forWriting: chunk.url, settings: settings, commonFormat: .pcmFormatFloat32, interleaved: false).write(from: buffer)
+            return chunk
+        }
+    }
+
     static func quietestCut(_ samples: [Float], from start: Int, to end: Int) -> Int {
         let frame = 160
         var best = end, bestEnergy = Float.infinity

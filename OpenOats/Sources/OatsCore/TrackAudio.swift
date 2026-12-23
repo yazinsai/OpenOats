@@ -18,6 +18,7 @@ public enum TrackAudio {
     /// The whole track as 16 kHz mono Float samples, for backends that take samples.
     public static func samples(of url: URL) throws -> [Float] {
         var out: [Float] = []
+        out.reserveCapacity(Int(duration(of: url) * sampleRate) + 1)
         try forEachChunk(of: url) { buffer in
             out.append(contentsOf: UnsafeBufferPointer(start: buffer.floatChannelData![0], count: Int(buffer.frameLength)))
         }

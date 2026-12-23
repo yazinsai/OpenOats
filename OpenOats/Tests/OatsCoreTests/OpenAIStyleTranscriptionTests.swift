@@ -90,6 +90,57 @@ import Testing
         #expect(segments.map(\.text) == Array(repeating: "Hello there.", count: 3))
     }
 
+    @Test func whisperGetsAtMostAMinutePerRequest() async throws {
+        let stub = StubHTTP { _, _ in Self.oneSegment }
+        let backend = OpenAIStyleTranscription(address: stub.base, apiKey: nil, session: stub.session)
+
+        let segments = try await backend.transcribe(try track(seconds: 130), language: "en")
+
+        let lengths = try stub.requests.map(uploadedSeconds)
+        try #require(lengths.count == 3)
+        #expect(lengths.allSatisfy { $0 <= 60.01 })
+        #expect(abs(lengths.reduce(0, +) - 130) < 0.05)
+        #expect(abs(segments[2].start - (lengths[0] + lengths[1] + 0.5)) < 0.05)
+    }
+
+    @Test func whisperGetsOnlySpeechInPiecesUpToThirtySeconds() async throws {
+        let stub = StubHTTP { _, _ in Self.oneSegment }
+        var backend = OpenAIStyleTranscription(address: stub.base, apiKey: nil, session: stub.session)
+        // The first two fit in 30 s with their pause; the 40 s stretch is cut at its quiet point; the last ends with the track.
+        backend.findSpeech = { _ in [5...10, 12...15, 40...80, 100...101] }
+
+        let segments = try await backend.transcribe(try track(seconds: 100.5, silentAt: [67]), language: "en")
+
+        let lengths = try stub.requests.map(uploadedSeconds)
+        try #require(lengths.count == 4)
+        for (length, expected) in zip(lengths, [10, 27, 13, 0.5]) { #expect(abs(length - expected) < 0.11) }
+        for (segment, start) in zip(segments, [5.5, 40.5, 67.5, 100.5]) { #expect(abs(segment.start - start) < 0.11) }
+    }
+
+    @Test func trackWithoutSpeechIsNotUploaded() async throws {
+        let stub = StubHTTP { _, _ in Self.oneSegment }
+        var backend = OpenAIStyleTranscription(address: stub.base, apiKey: nil, session: stub.session)
+        backend.findSpeech = { _ in [] }
+
+        #expect(try await backend.transcribe(try track(seconds: 2), language: "en").isEmpty)
+        #expect(stub.requests.isEmpty)
+    }
+
+    @Test func wholeTrackIsUploadedIfTheSpeechDetectorFailsOrTheModelIsNotWhisper() async throws {
+        for (model, detectorFails) in [("whisper-1", true), ("gpt-4o-mini-transcribe", false), ("cohere-transcribe-2.0", false)] {
+            let stub = StubHTTP { _, _ in Self.oneSegment }
+            var backend = OpenAIStyleTranscription(address: stub.base, model: model, apiKey: "k", session: stub.session)
+            backend.findSpeech = { _ in
+                if detectorFails { throw FakeError() }
+                return [0...1]
+            }
+
+            _ = try await backend.transcribe(try track(seconds: 3), language: "en")
+
+            #expect(abs(try uploadedSeconds(try #require(stub.requests.first)) - 3) < 0.05, "\(model)")
+        }
+    }
+
     @Test func textOnlyModelAsksForJSONAndSpansTheChunk() async throws {
         let stub = StubHTTP { _, _ in Self.json(["text": " Just text. "]) }
         let backend = OpenAIStyleTranscription(address: stub.base, model: "gpt-4o-mini-transcribe", apiKey: "k", session: stub.session)

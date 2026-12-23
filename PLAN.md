@@ -66,7 +66,7 @@ Stop  ─► queue ─► Processing (background priority, one Meeting at a time
 | Notes | None · OpenAI-compatible chat · Anthropic · Gemini | OpenAI, OpenRouter, Requesty, Ollama, LM Studio, MLX, llama.cpp |
 
 - **On-device:** Parakeet v3 (FluidAudio) for its 25 European languages, Whisper large-v3-turbo (WhisperKit) for everything else, picked by the language setting. Never shown as a model list.
-- **Cloud transcription** uploads the compressed track per track, so You/Them stays exact; long tracks are chunked to fit each API's limits.
+- **Cloud transcription** uploads the compressed track per track, so You/Them stays exact; long tracks are chunked to fit each API's limits. Whisper is sent the track without its long silences, where it invents text: a small voice detector on the Mac finds the speech, and if it fails the whole track goes up.
 - **Notes backend** sees only text. Vocabulary correction is limited to names and terms; the Transcript is otherwise left verbatim. Long transcripts that exceed the model's context are summarised in pieces.
 - API keys live in the Keychain.
 
