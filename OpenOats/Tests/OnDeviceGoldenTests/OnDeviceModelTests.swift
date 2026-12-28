@@ -6,13 +6,13 @@ import Testing
 /// Model choice and download checks; no models needed.
 struct OnDeviceModelTests {
     @Test func languagePicksTheModel() {
-        for language in ["en", "en-GB", "es", "es-419", "fr"] {
+        for language in ["ar", "ar-SA", "en", "en-GB", "es", "es-419", "fr"] {
             #expect(OnDeviceTranscription.model(for: language) == .nano, "\(language)")
         }
         for language in ["de", "el", "it", "nl", "pl", "pt", "pt-BR", "sv", "uk"] {
             #expect(OnDeviceTranscription.model(for: language) == .parakeet, "\(language)")
         }
-        for language in ["ar", "ja", "zh-Hans", "ko", "vi"] {
+        for language in ["ja", "zh-Hans", "ko", "vi"] {
             #expect(OnDeviceTranscription.model(for: language) == .whisper, "\(language)")
         }
         #expect(OnDeviceTranscription(language: "en").name == "cohere-transcribe-2.0-nano")

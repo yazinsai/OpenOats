@@ -11,8 +11,8 @@ public final class OnDeviceTranscription: TranscriptionBackend, @unchecked Senda
         case nano = "cohere-transcribe-2.0-nano", parakeet = "parakeet-tdt-v3", whisper = "whisper-large-v3-turbo"
     }
 
-    /// Languages moved from Parakeet v3 to Nano after it measured better there (docs/adr/0003).
-    static let nanoLanguages: Set<String> = ["en", "es", "fr"]
+    /// Languages moved from Parakeet v3 or Whisper to Nano after it measured better there (docs/adr/0003).
+    static let nanoLanguages: Set<String> = ["ar", "en", "es", "fr"]
 
     /// Languages Parakeet v3 handles (NVIDIA parakeet-tdt-0.6b-v3 model card).
     static let parakeetLanguages: Set<String> = [
@@ -222,7 +222,7 @@ public final class OnDeviceTranscription: TranscriptionBackend, @unchecked Senda
             let piece = token.token.replacingOccurrences(of: "▁", with: " ")
             if var segment = current {
                 let newWord = piece.hasPrefix(" ")
-                let sentenceEnd = segment.text.last.map { ".?!".contains($0) } ?? false
+                let sentenceEnd = segment.text.last.map { ".?!؟".contains($0) } ?? false
                 if newWord && (sentenceEnd || token.startTime - segment.end > segmentGap) {
                     out.append(segment)
                     current = TimedSegment(start: token.startTime, end: token.endTime, text: piece)
