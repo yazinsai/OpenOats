@@ -6,25 +6,33 @@
     <description>Most recent updates to OpenOats</description>
     <language>en</language>
     <item>
-      <title>Version 2.6.0</title>
-      <link>https://github.com/yazinsai/OpenOats/releases/tag/v2.6.0</link>
-      <pubDate>Sun, 13 Dec 2026 16:57:49 GMT</pubDate>
-      <sparkle:version>2.6.0</sparkle:version>
-      <sparkle:shortVersionString>2.6.0</sparkle:shortVersionString>
+      <title>Version 2.7.0</title>
+      <link>https://github.com/yazinsai/OpenOats/releases/tag/v2.7.0</link>
+      <pubDate>Mon, 28 Dec 2026 10:41:18 GMT</pubDate>
+      <sparkle:version>2.7.0</sparkle:version>
+      <sparkle:shortVersionString>2.7.0</sparkle:shortVersionString>
       <sparkle:minimumSystemVersion>14.2</sparkle:minimumSystemVersion>
       <sparkle:minimumAutoupdateVersion>2.0.0</sparkle:minimumAutoupdateVersion>
       <sparkle:phasedRolloutInterval>86400</sparkle:phasedRolloutInterval>
       <description sparkle:format="markdown"><![CDATA[## New
 
-- **Anonymous usage stats.** OpenOats now counts how many Meetings are recorded and how long they are, with their language and your Mac's language and region, under a random ID. It never sends audio, transcripts, notes, titles, names or IP addresses. Turn it off in Settings, Advanced. Details: https://openoats.com/privacy
+- **Cohere Transcribe 2.0 Nano.** On-device transcription now uses this model instead of Parakeet v3 for English, Spanish, and French, and instead of Whisper for Arabic. It still runs entirely on your Mac and is picked automatically from your language setting, so there is nothing to set up. Other languages keep the model they had, and people using a cloud transcription service are not affected.
+
+  In our tests, word errors on English meetings and calls dropped from 20.6% to 16.9% (about 18% fewer mistakes), and it missed less speech. For short read-aloud clips, word errors went from 5.7% to 4.1% in Spanish, 7.7% to 6.0% in French, and 19.1% to 13.1% in Arabic (the Arabic clips were formal speech, not everyday conversation).
+
+  Your first meeting after updating downloads the model once, about 505 MB. If you are offline, OpenOats keeps your recording so you can retry once you are back online.
+
+  Transcription takes about twice as long as with Parakeet: a one-hour meeting took 82 seconds on an M4 Mac mini, up from 41. Older Macs will be slower; we have not measured them.
 
 ## Fixed
 
-- **OpenAI and Requesty notes presets use gpt-6-luna.** OpenAI shuts down gpt-4.1-mini and gpt-4o-mini on 14 Jan 2027. If you use one of these presets with the model field empty, you get the new model automatically.
+- **Whisper transcription crash.** Fixed a crash that could stop a meeting from being transcribed in languages that use Whisper, such as Japanese or Korean (and Arabic before this release).
+- **Arabic sentence breaks.** An Arabic question mark now ends a sentence in the transcript.
+
 ]]></description>
-      <enclosure url="https://github.com/yazinsai/OpenOats/releases/download/v2.6.0/OpenOats.dmg"
-                 sparkle:edSignature="CJtVLXO3bf876Q3Ih5h2YETPZ09DLO7xneHG4LrzGIfqd5ACOmfSCbcQvMM/nQG3rqZiZrx+RMds4dni199BAQ=="
-                 length="7065375"
+      <enclosure url="https://github.com/yazinsai/OpenOats/releases/download/v2.7.0/OpenOats.dmg"
+                 sparkle:edSignature="FU1cVYbceiXLUevEdBM04bsic/rHErWzfLQ0iJGXyNF6eB0lPdbcDmQvIUcXuIdX9lf/fw/IvvKaUbj5ys5kBA=="
+                 length="7568013"
                  type="application/octet-stream" />
     </item>
   </channel>
