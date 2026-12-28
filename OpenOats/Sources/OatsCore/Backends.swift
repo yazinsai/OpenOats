@@ -18,7 +18,7 @@ public struct TimedSegment: Codable, Sendable, Equatable {
 
 /// Turns one track's audio file (`.pcm` 16 kHz mono Int16, `.m4a`, or any AVFoundation format) into timed segments.
 public protocol TranscriptionBackend: Sendable {
-    /// Short engine name written to the Meeting file's `engine` field, e.g. `parakeet-v3`.
+    /// Short engine name written to the Meeting file's `engine` field, e.g. `cohere-transcribe-2.0-nano`.
     var name: String { get }
     /// True if the backend labels speakers itself (used only for single mixed-file imports).
     var separatesSpeakers: Bool { get }

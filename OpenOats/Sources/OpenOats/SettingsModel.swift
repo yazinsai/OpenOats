@@ -37,7 +37,7 @@ final class SettingsModel: ObservableObject {
     @Published var driveProblem: String?
     private var monitor: Any?
 
-    /// Parakeet's languages plus common Whisper ones; "" = the system language.
+    /// The on-device models' European languages plus common Whisper ones; "" = the system language.
     let languages = ["ar", "bg", "cs", "da", "de", "el", "en", "es", "et", "fa", "fi", "fr", "he", "hi", "hr", "hu", "id", "it", "ja",
                      "ko", "lt", "lv", "ms", "mt", "nl", "pl", "pt", "ro", "ru", "sk", "sl", "sv", "th", "tr", "uk", "ur", "vi", "zh"]
         .sorted { SettingsModel.languageName($0) < SettingsModel.languageName($1) }

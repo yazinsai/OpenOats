@@ -56,7 +56,7 @@ That's the whole app. There is nothing to set up before your first meeting and n
 
 ## Private by default
 
-- Transcription runs on your Mac: Parakeet v3 for 25 European languages and Whisper large-v3-turbo for the rest, picked from your language setting.
+- Transcription runs on your Mac, picked from your language setting: Cohere Transcribe 2.0 Nano for English, French and Spanish, Parakeet v3 for 22 other European languages, and Whisper large-v3-turbo for the rest.
 - Your audio, transcripts and notes never leave your Mac unless you turn on a cloud service yourself. There is no account to create.
 - Anonymous usage stats, off in Settings › Advanced.
 - API keys you add are stored in the macOS Keychain.
@@ -136,7 +136,7 @@ Building needs Xcode 26 (Swift 6.2). Optional environment variables for signing 
 ```
 OpenOats/                     Swift package
   Sources/OatsCore/           Recorder, Processing pipeline, backends, Meeting store, settings, 1.x migration
-  Sources/OatsOnDevice/       On-device transcription (Parakeet v3, Whisper large-v3-turbo)
+  Sources/OatsOnDevice/       On-device transcription (Cohere Transcribe 2.0 Nano, Parakeet v3, Whisper)
   Sources/OatsCapture/        Mic track and System track capture
   Sources/oats/               CLI, also the app's Processing child (Contents/MacOS/oats)
   Sources/OpenOats/           SwiftUI menu bar app, Info.plist, entitlements, icon

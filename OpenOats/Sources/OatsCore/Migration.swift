@@ -42,7 +42,7 @@ public enum Migration {
         if let name = ["assemblyAI": "AssemblyAI", "elevenLabsScribe": "ElevenLabs"][model ?? ""],
            case let config = transcriptionPreset(name).config, store.apiKey(for: config) != nil {
             s.transcription = config
-        } // Parakeet, Whisper, Qwen3 and Cohere Arabic: on-device (it picks Parakeet v3 or Whisper by language).
+        } // Parakeet, Whisper, Qwen3 and Cohere Arabic: on-device (it picks Nano, Parakeet v3 or Whisper by language).
 
         store.save(s)
         return true

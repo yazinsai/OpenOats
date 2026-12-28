@@ -3,11 +3,16 @@ import Foundation
 import OatsCore
 import WhisperKit
 
-/// The On-device Transcription backend: Parakeet v3 for its 25 European languages, Whisper large-v3-turbo for the rest,
-/// picked per Meeting from its language. The model loads on the first track and stays until Processing calls `unload()`.
+/// The On-device Transcription backend: Cohere Transcribe 2.0 Nano for the languages it does better, Parakeet v3 for its
+/// other European languages, Whisper large-v3-turbo for the rest, picked per Meeting from its language. The model loads on the first track and stays until Processing calls `unload()`.
 /// @unchecked Sendable: Processing transcribes one track at a time, so the loaded models are never shared.
 public final class OnDeviceTranscription: TranscriptionBackend, @unchecked Sendable {
-    public enum Model: String, Sendable { case parakeet = "parakeet-tdt-v3", whisper = "whisper-large-v3-turbo" }
+    public enum Model: String, Sendable {
+        case nano = "cohere-transcribe-2.0-nano", parakeet = "parakeet-tdt-v3", whisper = "whisper-large-v3-turbo"
+    }
+
+    /// Languages moved from Parakeet v3 to Nano after it measured better there (docs/adr/0003).
+    static let nanoLanguages: Set<String> = ["en", "es", "fr"]
 
     /// Languages Parakeet v3 handles (NVIDIA parakeet-tdt-0.6b-v3 model card).
     static let parakeetLanguages: Set<String> = [
@@ -29,6 +34,7 @@ public final class OnDeviceTranscription: TranscriptionBackend, @unchecked Senda
     let progress: (@Sendable (Double) -> Void)?
     private var parakeet: AsrManager?
     private var whisper: WhisperKit?
+    private var nano: CoherePipeline.LoadedModels?
 
     /// `language` (BCP 47; nil = system language) is used when a Meeting has none. `progress` reports model download (0…1).
     public init(language: String? = nil, modelsRoot: URL = defaultModelsRoot, progress: (@Sendable (Double) -> Void)? = nil) {
@@ -39,7 +45,8 @@ public final class OnDeviceTranscription: TranscriptionBackend, @unchecked Senda
     }
 
     public static func model(for language: String?) -> Model {
-        parakeetLanguages.contains(languageCode(language)) ? .parakeet : .whisper
+        let code = languageCode(language)
+        return nanoLanguages.contains(code) ? .nano : parakeetLanguages.contains(code) ? .parakeet : .whisper
     }
 
     static func languageCode(_ language: String?) -> String {
@@ -49,12 +56,18 @@ public final class OnDeviceTranscription: TranscriptionBackend, @unchecked Senda
 
     /// 1.x layout: FluidAudio downloads into the parent of this (never created) `current` folder.
     var parakeetDirectory: URL { modelsRoot.appendingPathComponent("parakeet/parakeet-v3/current") }
+    var nanoRoot: URL { modelsRoot.appendingPathComponent("cohere") }
+    var nanoDirectory: URL { nanoRoot.appendingPathComponent(Repo.cohereTranscribe2NanoCoreml.folderName) }
     var whisperDirectory: URL {
         modelsRoot.appendingPathComponent("whisper/models/\(Self.whisperRepo)/openai_whisper-\(Self.whisperVariant)")
     }
 
     public var isDownloaded: Bool {
         switch model {
+        case .nano: // every file, and no `.partial` left by an interrupted download
+            ModelNames.CohereTranscribe.requiredModelsNanoWithWordTimestamps.allSatisfy {
+                FileManager.default.fileExists(atPath: nanoDirectory.appendingPathComponent($0).path)
+            } && FileManager.default.enumerator(atPath: nanoDirectory.path)?.contains { "\($0)".hasSuffix(".partial") } == false
         case .parakeet: AsrModels.modelsExist(at: parakeetDirectory, version: .v3)
         case .whisper: FileManager.default.fileExists(atPath: whisperDirectory.appendingPathComponent("config.json").path)
         }
@@ -65,6 +78,8 @@ public final class OnDeviceTranscription: TranscriptionBackend, @unchecked Senda
         guard !isDownloaded else { return }
         let progress = progress
         switch model {
+        case .nano:
+            try await ModelHub.download(.cohereTranscribe2NanoCoreml, to: nanoRoot) { progress?($0.fractionCompleted) }
         case .parakeet:
             try await AsrModels.download(to: parakeetDirectory, version: .v3) { progress?($0.fractionCompleted) }
         case .whisper:
@@ -80,6 +95,21 @@ public final class OnDeviceTranscription: TranscriptionBackend, @unchecked Senda
         guard samples.count >= 16_000 else { return [] } // both models reject < 1 s
         try await download()
         switch model {
+        case .nano:
+            if nano == nil { // a folder left by a download stopped between files fails to load; this downloads it again
+                let dir = nanoDirectory, progress = progress
+                nano = try await ModelHub.loadWithRecovery(
+                    .cohereTranscribe2NanoCoreml, directory: nanoRoot,
+                    requiredFiles: ModelNames.CohereTranscribe.requiredModelsNanoWithWordTimestamps,
+                    progressHandler: { progress?($0.fractionCompleted) }
+                ) { try await CoherePipeline.loadModels(encoderDir: dir, decoderDir: dir, vocabDir: dir, model: .transcribe2Nano) }
+            }
+            // Our quiet-point pieces beat FluidAudio's overlapping windows here, and stay under the 251-token cap.
+            var tokens: [TokenTiming] = []
+            for piece in Self.pieces(samples[...], window: 480_000) {
+                tokens += try await nanoTokens(samples, piece, CohereAsrConfig.Language(rawValue: language))
+            }
+            return Self.segments(tokens)
         case .parakeet:
             if parakeet == nil {
                 let asr = AsrManager(config: .default)
@@ -88,14 +118,10 @@ public final class OnDeviceTranscription: TranscriptionBackend, @unchecked Senda
             }
             // FluidAudio's own long-audio chunking drops stretches of speech, so feed it single-pass pieces.
             var tokens: [TokenTiming] = []
-            for piece in Self.pieces(samples) {
+            for piece in Self.pieces(samples[...]) {
                 let audio = Array(samples[piece]) + [Float](repeating: 0, count: max(0, 16_000 - piece.count))
-                let offset = Double(piece.lowerBound) / TrackAudio.sampleRate
                 var state = TdtDecoderState.make() // fresh per piece, as each call was before 0.15
-                tokens += (try await parakeet!.transcribe(audio, decoderState: &state).tokenTimings ?? []).map {
-                    TokenTiming(token: $0.token, tokenId: $0.tokenId, startTime: $0.startTime + offset,
-                                endTime: $0.endTime + offset, confidence: $0.confidence)
-                }
+                tokens += Self.shifted(try await parakeet!.transcribe(audio, decoderState: &state).tokenTimings, piece)
             }
             return Self.segments(tokens)
         case .whisper:
@@ -116,18 +142,54 @@ public final class OnDeviceTranscription: TranscriptionBackend, @unchecked Senda
         }
     }
 
+    /// Nano's greedy decoding now and then loops, runs out of tokens or stops before the speech; decode such a piece
+    /// again in shorter pieces.
+    private func nanoTokens(_ samples: [Float], _ piece: Range<Int>, _ language: CohereAsrConfig.Language?) async throws
+        -> [TokenTiming] {
+        let result = try await CoherePipeline().transcribe(audio: Array(samples[piece]), models: nano!, language: language)
+        let span = TimedSegment(start: Double(piece.lowerBound) / 16_000, end: Double(piece.upperBound) / 16_000, text: "")
+        let failed = result.cappedWindows > 0 || Self.loops(result.text)
+            || (result.text.trimmingCharacters(in: .whitespaces).isEmpty && Self.isAudible(span, in: samples))
+        guard failed, piece.count > 160_000 else { return Self.shifted(result.tokenTimings, piece) }
+        var tokens: [TokenTiming] = []
+        for shorter in Self.pieces(samples[piece], window: piece.count * 3 / 5) {
+            tokens += try await nanoTokens(samples, shorter, language)
+        }
+        return tokens
+    }
+
+    /// Token times of one piece moved onto the track's clock.
+    static func shifted(_ tokens: [TokenTiming]?, _ piece: Range<Int>) -> [TokenTiming] {
+        let offset = Double(piece.lowerBound) / TrackAudio.sampleRate
+        return (tokens ?? []).map {
+            TokenTiming(token: $0.token, tokenId: $0.tokenId, startTime: $0.startTime + offset, endTime: $0.endTime + offset,
+                        confidence: $0.confidence)
+        }
+    }
+
+    /// True when the decoder looped: 3–8 words said 4 times in a row ("yeah, yeah, yeah, yeah" is fine).
+    static func loops(_ text: String) -> Bool {
+        let words = text.lowercased().split(separator: " ").map { $0.trimmingCharacters(in: .punctuationCharacters) }
+        return (3...8).contains { n in
+            words.count >= n * 4 && (0...(words.count - n * 4)).contains { i in
+                (1..<4).allSatisfy { words[i + $0 * n..<i + $0 * n + n] == words[i..<i + n] }
+            }
+        }
+    }
+
     public func unload() async {
+        nano = nil
         await parakeet?.cleanup()
         parakeet = nil
         await whisper?.unloadModels()
         whisper = nil
     }
 
-    /// Splits samples into pieces of at most 15 s (Parakeet's single pass), cut in the quietest 0.5 s after 5 s.
-    static func pieces(_ samples: [Float]) -> [Range<Int>] {
-        let window = 240_000, minimum = 80_000, quiet = 8_000
-        var out: [Range<Int>] = [], start = 0
-        while samples.count - start > window {
+    /// Splits samples into pieces of at most `window` (15 s: Parakeet's single pass), cut in the quietest 0.5 s after 5 s.
+    static func pieces(_ samples: ArraySlice<Float>, window: Int = 240_000) -> [Range<Int>] {
+        let minimum = 80_000, quiet = 8_000
+        var out: [Range<Int>] = [], start = samples.startIndex
+        while samples.endIndex - start > window {
             var cut = start + window, quietest = Float.infinity
             for f in stride(from: start + minimum, through: start + window - quiet, by: 800) {
                 let energy = samples[f..<f + quiet].reduce(0) { $0 + $1 * $1 }
@@ -136,7 +198,7 @@ public final class OnDeviceTranscription: TranscriptionBackend, @unchecked Senda
             out.append(start..<cut)
             start = cut
         }
-        return out + [start..<samples.count]
+        return out + [start..<samples.endIndex]
     }
 
     /// False for near-silent spans, where Whisper hallucinates ("Thanks for watching").
