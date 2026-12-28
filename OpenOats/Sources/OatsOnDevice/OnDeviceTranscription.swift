@@ -141,7 +141,8 @@ public final class OnDeviceTranscription: TranscriptionBackend, @unchecked Senda
 
     /// False for near-silent spans, where Whisper hallucinates ("Thanks for watching").
     static func isAudible(_ segment: TimedSegment, in samples: [Float]) -> Bool {
-        let range = max(0, Int(segment.start * 16_000))..<min(samples.count, Int(segment.end * 16_000) + 1)
+        let end = min(samples.count, Int(segment.end * 16_000) + 1)
+        let range = min(end, max(0, Int(segment.start * 16_000)))..<end // Whisper can time a segment past its end
         return range.count > 0 && stride(from: range.lowerBound, to: range.upperBound, by: 1_600).contains { f in
             let frame = samples[f..<min(f + 1_600, range.upperBound)]
             return (frame.reduce(0) { $0 + $1 * $1 } / Float(frame.count)).squareRoot() > 0.01
