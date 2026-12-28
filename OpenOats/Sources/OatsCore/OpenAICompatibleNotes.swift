@@ -1,6 +1,6 @@
 import Foundation
 
-/// The OpenAI-compatible Notes backend: `POST …/chat/completions` (OpenAI, OpenRouter, Requesty, LM Studio, MLX, llama.cpp, custom).
+/// The OpenAI-compatible Notes backend: `POST …/chat/completions` (OpenAI, OpenRouter, Requesty, LM Studio, MLX, llama.cpp, Rapid-MLX, custom).
 /// Ollama (port 11434) gets its native `/api/chat`, the only way to set its context size: `/v1` silently cuts prompts at its default.
 public struct OpenAICompatibleNotes: NotesBackend {
     public var address: String

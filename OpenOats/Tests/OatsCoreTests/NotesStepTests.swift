@@ -249,7 +249,7 @@ let isVocabularyRequest: @Sendable (String) -> Bool = { $0.contains("JSON array"
         #expect(Preset<NotesBackendType>.all.allSatisfy { $0.type != .none })
         #expect(Preset<TranscriptionBackendType>.all.allSatisfy { $0.type != .onDevice })
         let names = Set(Preset<NotesBackendType>.all.map(\.name))
-        #expect(names.isSuperset(of: ["OpenAI", "OpenRouter", "Requesty", "Ollama", "LM Studio", "MLX", "llama.cpp"]))
+        #expect(names.isSuperset(of: ["OpenAI", "OpenRouter", "Requesty", "Ollama", "LM Studio", "MLX", "llama.cpp", "Rapid-MLX"]))
         #expect(Set(Preset<TranscriptionBackendType>.all.map(\.name)) == ["OpenAI", "Groq", "Cohere", "Self-hosted Whisper", "ElevenLabs", "AssemblyAI", "Gemini"])
     }
 }
